@@ -1,3 +1,8 @@
+/**
+ * @file 基座渲染进程全局类型声明
+ * @description 声明 Vite 客户端类型及 host-preload 注入到 window.hostAPI 的接口类型。
+ */
+
 /// <reference types="vite/client" />
 import type { InstalledPluginInfo } from '@app/shared-protocol';
 

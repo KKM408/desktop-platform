@@ -1,3 +1,9 @@
+/**
+ * @file Electron 基座主进程入口
+ * @description 负责注册 plugin:// 特权协议、初始化插件管理器与权限拦截中心、
+ *              创建主窗口（BaseWindow）与基座外壳视图（hostView），并注册全部 IPC 控制接口。
+ */
+
 import { app, BaseWindow, dialog, ipcMain, WebContentsView } from 'electron';
 import path from 'node:path';
 import { IPC_CHANNELS } from '@app/shared-protocol';

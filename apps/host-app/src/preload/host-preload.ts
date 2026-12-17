@@ -1,3 +1,9 @@
+/**
+ * @file 基座外壳 Preload 脚本（沙箱受限环境）
+ * @description 通过 contextBridge 向基座渲染进程暴露 window.hostAPI，
+ *              提供插件列表查询、激活、.zip 热安装、启停卸载、Bounds 同步与 Onboarding 控制。
+ */
+
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '@app/shared-protocol';
 

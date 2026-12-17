@@ -1,3 +1,9 @@
+/**
+ * @file 插件生命周期管理器（PluginManager）
+ * @description 负责扫描内置与用户插件目录、校验 manifest.json 与 SemVer 基座版本兼容性、
+ *              实现 .zip 插件包原子热安装、插件启停/卸载及 Onboarding 状态持久化。
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';

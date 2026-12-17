@@ -1,3 +1,9 @@
+/**
+ * @file 插件容器统一 Preload 脚本（沙箱受限环境）
+ * @description 通过 contextBridge 向所有独立插件视图注入受控的 window.__APP_SDK__，
+ *              封装受权限保护的能力调用、事件订阅及 MessagePort 点对点通信端口。
+ */
+
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '@app/shared-protocol';
 

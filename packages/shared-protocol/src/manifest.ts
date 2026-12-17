@@ -1,3 +1,9 @@
+/**
+ * @file 插件清单与运行期元数据契约定义
+ * @description 定义插件权限枚举（Permission）、菜单贡献点（PluginMenuContribution）、
+ *              manifest.json 结构（PluginManifest）及基座已安装插件信息（InstalledPluginInfo）。
+ */
+
 export type Permission =
   | 'fs:read:workspace'
   | 'fs:write:workspace'

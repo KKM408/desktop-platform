@@ -1,3 +1,9 @@
+/**
+ * @file 插件视图容器调度器（PluginViewManager）
+ * @description 按插件 ID 懒加载创建与复用独立 WebContentsView（进程与 Storage 隔离），
+ *              负责视图坐标同步、显隐切换、MessageChannelMain 点对点直连及 10 分钟闲置回收。
+ */
+
 import { BaseWindow, MessageChannelMain, WebContentsView } from 'electron';
 import { IPC_CHANNELS } from '@app/shared-protocol';
 import { PluginManager } from './plugin-manager';

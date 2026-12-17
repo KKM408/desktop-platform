@@ -1,3 +1,9 @@
+/**
+ * @file 插件能力权限拦截中心（Capability Guard）
+ * @description 拦截插件通过 plugin:bridge 发起的原生能力调用，通过 event.sender URL 反查真实插件身份，
+ *              校验 manifest.json 权限声明后按需放行 dialog、Notification、clipboard 等系统 API。
+ */
+
 import { app, clipboard, dialog, ipcMain, Notification } from 'electron';
 import { IPC_CHANNELS, type BridgeRequest, type Permission, type PluginCapability } from '@app/shared-protocol';
 import { PluginManager } from './plugin-manager';

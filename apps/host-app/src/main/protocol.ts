@@ -1,3 +1,9 @@
+/**
+ * @file 自定义安全协议处理器（plugin://）
+ * @description 注册特权协议 plugin://，并为默认 Session 与各插件独立 Session 绑定资源解析逻辑，
+ *              将 plugin://<id>/... 映射至插件 dist/ 目录，同时拦截 ../ 路径穿越攻击。
+ */
+
 import { net, protocol, session, type Session } from 'electron';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

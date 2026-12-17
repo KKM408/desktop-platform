@@ -1,3 +1,8 @@
+<!--
+  @file 基座外壳主界面（默认首页：插件中心）
+  @description 渲染左侧贡献菜单栏、顶部工具栏、默认插件管理中心（启停/卸载/.zip 热导入）、
+               首次启动 Onboarding 引导层，并通过 ResizeObserver 同步右侧 WebContentsView 坐标。
+-->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import type { InstalledPluginInfo } from '@app/shared-protocol';

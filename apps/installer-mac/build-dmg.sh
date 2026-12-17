@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# @file macOS 高定制 DMG 打包脚本
+# @description 调用 create-dmg 将 PluginPlatform.app 打包为带窗口尺寸、图标坐标与 /Applications 拖拽指引的 DMG 安装包。
+
 set -euo pipefail
 
 # macOS 高定制 DMG 打包脚本（需先安装 create-dmg: brew install create-dmg）

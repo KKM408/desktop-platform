@@ -1,3 +1,8 @@
+<!--
+  @file Windows 自定义安装向导主界面
+  @description 实现无边框透明窗口、自定义标题栏拖拽、预置插件勾选、安装路径配置、
+               实时进度展示与失败回滚提示；支持 Tauri WebView2 与浏览器预览双模式。
+-->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 

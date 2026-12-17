@@ -1,3 +1,7 @@
+//! @file Windows 自定义安装器 Rust 原生引擎
+//! @description 提供环境预检（check_environment）、流式安装与预置插件部署（run_install）、
+//!              RAII 失败自动回滚（RollbackGuard）、Windows 卸载注册表写入及启动主程序能力。
+
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::{Deserialize, Serialize};

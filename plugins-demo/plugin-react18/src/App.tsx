@@ -1,3 +1,9 @@
+/**
+ * @file React 18 AI 助手插件主组件
+ * @description 演示与 Vue 3 插件完全进程隔离的 React 18 运行时、Hash 路由（#/chat、#/prompts）
+ *              及通过 @app/plugin-sdk 调用受控剪贴板写入能力。
+ */
+
 import { useEffect, useState } from 'react';
 import { sdk } from '@app/plugin-sdk';
 

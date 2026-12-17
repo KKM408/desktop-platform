@@ -1,3 +1,9 @@
+/**
+ * @file IPC 通信通道与能力桥接契约
+ * @description 统一定义基座主进程、基座渲染进程与插件沙箱之间的 IPC 通道常量（IPC_CHANNELS）
+ *              以及受控宿主能力列表（PluginCapability）和请求体结构（BridgeRequest）。
+ */
+
 export const IPC_CHANNELS = {
   HOST_GET_PLUGINS: 'host:plugins:list',
   HOST_ACTIVATE_PLUGIN: 'host:plugins:activate',

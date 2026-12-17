@@ -1,3 +1,9 @@
+/**
+ * @file 插件构建后自动归档脚本
+ * @description 读取插件目录的 manifest.json 与 dist/，同步生成开发态免解压目录（dist-unpacked/<id>/）
+ *              以及用于热拔插导入和安装包内置的标准 .zip 插件包（dist-zips/<id>-<version>.zip）。
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
