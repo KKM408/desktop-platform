@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const AdmZip = require('adm-zip');
+
+const pluginRoot = process.cwd();
+const manifestPath = path.join(pluginRoot, 'manifest.json');
+const distDir = path.join(pluginRoot, 'dist');
+
+if (!fs.existsSync(manifestPath) || !fs.existsSync(distDir)) {
+  throw new Error('缺少 manifest.json 或 dist/ 目录');
+}
+
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+const workspaceRoot = path.resolve(pluginRoot, '../..');
+const unpackedTarget = path.join(workspaceRoot, 'plugins-demo/dist-unpacked', manifest.id);
+const zipsDir = path.join(workspaceRoot, 'plugins-demo/dist-zips');
+
+fs.rmSync(unpackedTarget, { recursive: true, force: true });
+fs.mkdirSync(unpackedTarget, { recursive: true });
+fs.mkdirSync(zipsDir, { recursive: true });
+
+fs.copyFileSync(manifestPath, path.join(unpackedTarget, 'manifest.json'));
+fs.cpSync(distDir, path.join(unpackedTarget, 'dist'), { recursive: true });
+
+const zip = new AdmZip();
+zip.addLocalFile(manifestPath);
+zip.addLocalFolder(distDir, 'dist');
+const zipOutput = path.join(zipsDir, `${manifest.id}-${manifest.version}.zip`);
+zip.writeZip(zipOutput);
+
+console.log(`[pack-plugin] Packed ${manifest.id}@${manifest.version} -> ${zipOutput}`);

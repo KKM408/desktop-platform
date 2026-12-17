@@ -1,0 +1,30 @@
+appId: com.acme.desktop-platform
+productName: PluginPlatform
+directories:
+  output: release
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+extraResources:
+  - from: ../../plugins-demo/dist-zips
+    to: builtin-plugins
+mac:
+  category: public.app-category.developer-tools
+  target:
+    - dmg
+dmg:
+  background: ../installer-mac/assets/dmg-background.png
+  window:
+    width: 660
+    height: 400
+  contents:
+    - x: 180
+      y: 200
+    - x: 480
+      y: 200
+      type: link
+      path: /Applications
+win:
+  target:
+    - dir

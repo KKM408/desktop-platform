@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+dist-electron/
+release/
+*.tsbuildinfo
+
+# Demo plugin build artifacts
+plugins-demo/dist-unpacked/
+plugins-demo/dist-zips/
+
+# Rust / Tauri (apps/installer-win)
+apps/installer-win/src-tauri/target/
+apps/installer-win/src-tauri/gen/
+
+# Logs & temp
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Environment & IDE
+.env
+.env.local
+.env.*.local
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

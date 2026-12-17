@@ -1,0 +1,24 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import { IPC_CHANNELS } from '@app/shared-protocol';
+
+contextBridge.exposeInMainWorld('hostAPI', {
+  listPlugins: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_GET_PLUGINS),
+  activatePlugin: (pluginId: string, route?: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.HOST_ACTIVATE_PLUGIN, { pluginId, route }),
+  installZip: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_INSTALL_ZIP),
+  uninstallPlugin: (pluginId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.HOST_UNINSTALL_PLUGIN, pluginId),
+  togglePlugin: (pluginId: string, enabled: boolean) =>
+    ipcRenderer.invoke(IPC_CHANNELS.HOST_TOGGLE_PLUGIN, { pluginId, enabled }),
+  updateBounds: (bounds: { x: number; y: number; width: number; height: number }) =>
+    ipcRenderer.invoke(IPC_CHANNELS.HOST_UPDATE_BOUNDS, bounds),
+  setViewVisible: (visible: boolean) =>
+    ipcRenderer.invoke(IPC_CHANNELS.HOST_SET_VIEW_VISIBLE, visible),
+  getOnboardingState: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_GET_ONBOARDING_STATE),
+  completeOnboarding: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_COMPLETE_ONBOARDING),
+  onPluginsChanged: (cb: (plugins: unknown[]) => void) => {
+    const handler = (_: unknown, plugins: unknown[]) => cb(plugins);
+    ipcRenderer.on(IPC_CHANNELS.HOST_PLUGINS_CHANGED, handler);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.HOST_PLUGINS_CHANGED, handler);
+  },
+});

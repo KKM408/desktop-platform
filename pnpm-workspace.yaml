@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/host-app"
+  - "apps/installer-win"
+  - "plugins-demo/*"
+
+allowBuilds:
+  electron: true
+  esbuild: true

@@ -1,0 +1,27 @@
+{
+  "name": "@app/host-app",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist-electron/main/index.js",
+  "scripts": {
+    "build:main": "tsc -p tsconfig.main.json && PRELOAD_ENTRY=host-preload vite build -c vite.preload.config.ts && PRELOAD_ENTRY=plugin-preload vite build -c vite.preload.config.ts",
+    "build:renderer": "vite build",
+    "build": "pnpm build:main && pnpm build:renderer",
+    "dev": "pnpm build:main && vite"
+  },
+  "dependencies": {
+    "@app/shared-protocol": "workspace:*",
+    "adm-zip": "^0.5.16",
+    "semver": "^7.7.1",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/adm-zip": "^0.5.7",
+    "@types/node": "^22.10.0",
+    "@types/semver": "^7.5.8",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "electron": "^35.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11"
+  }
+}
