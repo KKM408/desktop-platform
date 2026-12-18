@@ -1,16 +1,16 @@
 /**
  * @file Electron 基座主进程入口
- * @description 负责注册 plugin:// 特权协议、初始化插件管理器与权限拦截中心、
- *              创建主窗口（BaseWindow）与基座外壳视图（hostView），并注册全部 IPC 控制接口。
+ * @description 负责应用生命周期管理、注册 plugin:// 特权协议、初始化插件管理器与权限拦截中心，
+ *              创建主窗口（BaseWindow）与基座外壳视图（hostView），并委托 src/main/ipc 注册控制接口。
  */
 
-import { app, BaseWindow, dialog, ipcMain, WebContentsView } from 'electron';
+import { app, BaseWindow, WebContentsView } from 'electron';
 import path from 'node:path';
-import { IPC_CHANNELS } from '@desktop-platform/shared-protocol';
 import { PluginManager } from './plugin-manager';
 import { registerPluginSchemePrivileges, setupPluginProtocol } from './protocol';
 import { PluginViewManager } from './view-manager';
 import { setupCapabilityGuard } from './capability-guard';
+import { registerHostIpc } from './ipc';
 
 registerPluginSchemePrivileges();
 
@@ -18,11 +18,16 @@ let mainWindow: BaseWindow | null = null;
 let hostView: WebContentsView | null = null;
 let viewManager: PluginViewManager | null = null;
 
+/**
+ * 创建主窗口并完成基座核心模块装配：
+ * 初始化 PluginManager、注册 plugin:// 协议、挂载基座外壳视图（hostView）、
+ * 创建 PluginViewManager 与 Capability Guard，并注册全部基座控制类 IPC 接口。
+ */
 function createMainWindow() {
   const userPluginsDir = path.join(app.getPath('userData'), 'plugins');
   const builtinPluginsDir = app.isPackaged
     ? path.join(process.resourcesPath, 'builtin-plugins')
-    : path.resolve(__dirname, '../../../../plugins/dist-unpacked');
+    : path.resolve(__dirname, '../../../../dist-plugins/unpacked');
 
   const pluginManager = new PluginManager(
     app.getVersion() || '1.0.0',
@@ -32,7 +37,10 @@ function createMainWindow() {
   );
 
   setupPluginProtocol(pluginManager);
-  setupCapabilityGuard(pluginManager);
+
+  const windowIconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'icons/128x128@2x.png')
+    : path.resolve(__dirname, '../../../../assets/icons/128x128@2x.png');
 
   mainWindow = new BaseWindow({
     width: 1200,
@@ -40,6 +48,7 @@ function createMainWindow() {
     minWidth: 960,
     minHeight: 600,
     title: 'Electron Plugin Platform',
+    icon: windowIconPath,
   });
 
   hostView = new WebContentsView({
@@ -52,6 +61,7 @@ function createMainWindow() {
   });
 
   mainWindow.contentView.addChildView(hostView);
+  /** 将基座外壳视图（hostView）尺寸同步铺满主窗口内容区 */
   const syncHostBounds = () => {
     if (!mainWindow || !hostView) return;
     const [width, height] = mainWindow.getContentSize();
@@ -65,48 +75,16 @@ function createMainWindow() {
     path.join(__dirname, '../preload/plugin-preload.js'),
     pluginManager
   );
+  // 在 viewManager 初始化后挂载权限拦截器，注入 webContents.id -> pluginId 的可信身份解析器
+  setupCapabilityGuard(pluginManager, (webContentsId) =>
+    viewManager?.getPluginIdByWebContentsId(webContentsId)
+  );
 
-  const broadcastPlugins = () => {
-    hostView?.webContents.send(IPC_CHANNELS.HOST_PLUGINS_CHANGED, pluginManager.list());
-  };
-
-  ipcMain.handle(IPC_CHANNELS.HOST_GET_PLUGINS, () => pluginManager.list());
-  ipcMain.handle(IPC_CHANNELS.HOST_ACTIVATE_PLUGIN, (_, { pluginId, route }: { pluginId: string; route?: string }) => {
-    viewManager?.activate(pluginId, route);
-  });
-  ipcMain.handle(IPC_CHANNELS.HOST_UPDATE_BOUNDS, (_, bounds: Electron.Rectangle) => {
-    viewManager?.updateContentBounds(bounds);
-  });
-  ipcMain.handle(IPC_CHANNELS.HOST_SET_VIEW_VISIBLE, (_, visible: boolean) => {
-    viewManager?.setVisible(visible);
-  });
-  ipcMain.handle(IPC_CHANNELS.HOST_INSTALL_ZIP, async () => {
-    const res = await dialog.showOpenDialog({
-      title: '选择插件包 (.zip)',
-      filters: [{ name: 'Plugin Zip', extensions: ['zip'] }],
-      properties: ['openFile'],
-    });
-    if (res.canceled || res.filePaths.length === 0) return null;
-    const installed = pluginManager.installFromZip(res.filePaths[0]);
-    broadcastPlugins();
-    return installed;
-  });
-  ipcMain.handle(IPC_CHANNELS.HOST_UNINSTALL_PLUGIN, (_, pluginId: string) => {
-    viewManager?.destroy(pluginId);
-    pluginManager.uninstall(pluginId);
-    broadcastPlugins();
-  });
-  ipcMain.handle(IPC_CHANNELS.HOST_TOGGLE_PLUGIN, (_, { pluginId, enabled }: { pluginId: string; enabled: boolean }) => {
-    if (!enabled) viewManager?.destroy(pluginId);
-    pluginManager.toggle(pluginId, enabled);
-    broadcastPlugins();
-  });
-  ipcMain.handle(IPC_CHANNELS.HOST_GET_ONBOARDING_STATE, () => ({
-    completed: pluginManager.isOnboardingCompleted(),
-  }));
-  ipcMain.handle(IPC_CHANNELS.HOST_COMPLETE_ONBOARDING, () => {
-    pluginManager.completeOnboarding();
-    return { completed: true };
+  // 委托 src/main/ipc 统一注册插件管理与基座壳层控制 IPC 接口
+  registerHostIpc({
+    pluginManager,
+    getViewManager: () => viewManager,
+    getHostView: () => hostView,
   });
 
   if (process.env.VITE_DEV_SERVER_URL) {

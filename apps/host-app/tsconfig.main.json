@@ -1,8 +1,10 @@
 {
   "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "dist-electron/tsconfig.main.tsbuildinfo",
     "target": "ES2022",
-    "module": "CommonJS",
-    "moduleResolution": "Node",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
     "outDir": "dist-electron",
     "rootDir": "src",
     "strict": true,

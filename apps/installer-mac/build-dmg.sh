@@ -15,11 +15,13 @@ fi
 
 create-dmg \
   --volname "PluginPlatform" \
+  --volicon "../../assets/icons/icon.icns" \
+  --background "../../assets/dmg/dmg-background.png" \
   --window-pos 200 120 \
   --window-size 660 400 \
   --icon-size 100 \
-  --icon "PluginPlatform.app" 180 190 \
+  --icon "PluginPlatform.app" 180 200 \
   --hide-extension "PluginPlatform.app" \
-  --app-drop-link 480 190 \
+  --app-drop-link 480 200 \
   "$OUT_DMG" \
   "$APP_PATH"

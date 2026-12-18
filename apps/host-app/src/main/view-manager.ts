@@ -1,7 +1,8 @@
 /**
  * @file 插件视图容器调度器（PluginViewManager）
  * @description 按插件 ID 懒加载创建与复用独立 WebContentsView（进程与 Storage 隔离），
- *              负责视图坐标同步、显隐切换、MessageChannelMain 点对点直连及 10 分钟闲置回收。
+ *              维护 webContents.id 与 pluginId 的强绑定映射，负责视图坐标同步、显隐切换、
+ *              MessageChannelMain 点对点直连及 10 分钟闲置回收。
  */
 
 import { BaseWindow, MessageChannelMain, WebContentsView } from 'electron';
@@ -16,11 +17,14 @@ interface ViewEntry {
 
 export class PluginViewManager {
   private views = new Map<string, ViewEntry>();
+  /** 维护插件 WebContents.id -> pluginId 的可信映射表，供 Capability Guard 反查发起方真实身份 */
+  private webContentsPluginMap = new Map<number, string>();
   private activePluginId: string | null = null;
   private bounds: Electron.Rectangle = { x: 240, y: 52, width: 960, height: 668 };
   private visible = true;
   private recycleTimer: NodeJS.Timeout;
 
+  /** 初始化插件视图调度器，并启动每分钟巡检一次的 10 分钟闲置插件自动回收定时器 */
   constructor(
     private hostWindow: BaseWindow,
     private pluginPreloadPath: string,
@@ -29,13 +33,22 @@ export class PluginViewManager {
     this.recycleTimer = setInterval(() => this.recycleIdleViews(10 * 60 * 1000), 60_000);
   }
 
+  /** 根据 IPC event.sender.id 查询其绑定的插件 ID；非插件视图（如 hostView）返回 undefined */
+  public getPluginIdByWebContentsId(webContentsId: number): string | undefined {
+    return this.webContentsPluginMap.get(webContentsId);
+  }
+
+  /** 释放调度器全部资源：停止闲置回收定时器、销毁所有插件视图并清空身份映射表 */
   public dispose() {
     clearInterval(this.recycleTimer);
     for (const pluginId of Array.from(this.views.keys())) {
       this.destroy(pluginId);
     }
+    // 兜底清空所有视图身份映射，防止窗口销毁后残留引用
+    this.webContentsPluginMap.clear();
   }
 
+  /** 缓存右侧插件插槽区域的最新坐标，若当前有可见活跃插件则同步调整其视图边界 */
   public updateContentBounds(bounds: Electron.Rectangle) {
     this.bounds = bounds;
     if (this.activePluginId && this.visible) {
@@ -43,6 +56,7 @@ export class PluginViewManager {
     }
   }
 
+  /** 控制当前活跃插件视图的显隐（切回插件中心或弹出 Onboarding 蒙层时设为 false） */
   public setVisible(visible: boolean) {
     this.visible = visible;
     if (this.activePluginId) {
@@ -50,6 +64,11 @@ export class PluginViewManager {
     }
   }
 
+  /**
+   * 激活指定插件并导航至目标 Hash 路由：
+   * 首次激活时懒加载创建独立沙箱 WebContentsView 并加载 plugin://<pluginId>/...；
+   * 再次激活时复用已有视图，仅更新可见性、坐标并通过 location.hash 切换内部路由。
+   */
   public activate(pluginId: string, route = '') {
     if (this.activePluginId && this.activePluginId !== pluginId) {
       this.views.get(this.activePluginId)?.view.setVisible(false);
@@ -67,6 +86,13 @@ export class PluginViewManager {
           sandbox: true,
           partition: `persist:plugin-${pluginId}`,
         },
+      });
+
+      // 建立 webContents.id 与 pluginId 的强绑定，并在视图异常或自然销毁时自动清理映射
+      const webContentsId = view.webContents.id;
+      this.webContentsPluginMap.set(webContentsId, pluginId);
+      view.webContents.once('destroyed', () => {
+        this.webContentsPluginMap.delete(webContentsId);
       });
 
       registerPluginProtocolForSession(view.webContents.session, this.pluginManager);
@@ -92,9 +118,14 @@ export class PluginViewManager {
     this.activePluginId = pluginId;
   }
 
+  /** 销毁指定插件的 WebContentsView：先解除身份绑定，再从主窗口移除并关闭渲染进程 */
   public destroy(pluginId: string) {
     const entry = this.views.get(pluginId);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
+    // 在关闭 WebContents 前先解除身份绑定，封堵视图销毁窗口期内的 IPC 越权调用
+    this.webContentsPluginMap.delete(entry.view.webContents.id);
     this.hostWindow.contentView.removeChildView(entry.view);
     entry.view.webContents.close();
     this.views.delete(pluginId);
@@ -103,6 +134,7 @@ export class PluginViewManager {
     }
   }
 
+  /** 在插件页面首次加载完成后创建 MessageChannelMain，将 port2 投递给插件 Preload 建立直连通道 */
   private setupDirectChannel(pluginId: string, view: WebContentsView) {
     view.webContents.once('did-finish-load', () => {
       const { port1, port2 } = new MessageChannelMain();
@@ -114,6 +146,7 @@ export class PluginViewManager {
     });
   }
 
+  /** 扫描并销毁非当前活跃且闲置时长超过 maxIdleMs 的插件视图，释放后台内存 */
   private recycleIdleViews(maxIdleMs: number) {
     const now = Date.now();
     for (const [id, entry] of this.views.entries()) {

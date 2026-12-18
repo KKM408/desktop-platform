@@ -11,6 +11,10 @@ import { PluginManager } from './plugin-manager';
 
 const registeredSessions = new WeakSet<Session>();
 
+/**
+ * 在 app.whenReady() 之前将 plugin:// 注册为特权标准协议，
+ * 使 Chromium 按标准安全 Origin 解析相对路径、ES Module、Fetch 与 CORS。
+ */
 export function registerPluginSchemePrivileges() {
   protocol.registerSchemesAsPrivileged([
     {
@@ -25,6 +29,10 @@ export function registerPluginSchemePrivileges() {
   ]);
 }
 
+/**
+ * 为指定 Electron Session 幂等注册 plugin:// 协议拦截器（通过 registeredSessions 防重复注册）。
+ * 将 plugin://<pluginId>/<path> 映射为对应插件 dist/ 目录下的本地文件，并拦截 ../ 路径穿越。
+ */
 export function registerPluginProtocolForSession(
   targetSession: Session,
   pluginManager: PluginManager
@@ -58,6 +66,7 @@ export function registerPluginProtocolForSession(
   });
 }
 
+/** 为 Electron 默认 Session 注册 plugin:// 协议处理器 */
 export function setupPluginProtocol(pluginManager: PluginManager) {
   registerPluginProtocolForSession(session.defaultSession, pluginManager);
 }

@@ -20,6 +20,9 @@ export class PluginManager {
   private state: PersistedState = { disabledIds: [], onboardingCompleted: false };
   private stateFilePath: string;
 
+  /**
+   * 初始化插件管理器：确保存放用户插件的目录存在，读取本地持久化状态并扫描全部内置/用户插件。
+   */
   constructor(
     private hostVersion: string,
     private userPluginsDir: string,
@@ -32,6 +35,7 @@ export class PluginManager {
     this.scanAll();
   }
 
+  /** 从 userData/plugin-state.json 加载已停用插件列表与 Onboarding 完成状态，异常时回退为默认空状态 */
   private loadState() {
     if (fs.existsSync(this.stateFilePath)) {
       try {
@@ -42,25 +46,33 @@ export class PluginManager {
     }
   }
 
+  /** 将当前插件启停与 Onboarding 状态持久化写入 userData/plugin-state.json */
   private saveState() {
     fs.writeFileSync(this.stateFilePath, JSON.stringify(this.state, null, 2), 'utf-8');
   }
 
+  /** 查询首次启动 Onboarding 引导是否已完成 */
   public isOnboardingCompleted(): boolean {
     return this.state.onboardingCompleted;
   }
 
+  /** 标记 Onboarding 引导已完成并立即持久化 */
   public completeOnboarding() {
     this.state.onboardingCompleted = true;
     this.saveState();
   }
 
+  /** 清空内存索引并按“内置优先、用户覆盖”顺序重新扫描全部插件目录 */
   public scanAll() {
     this.plugins.clear();
     this.scanDirectory(this.builtinPluginsDir, 'builtin');
     this.scanDirectory(this.userPluginsDir, 'user');
   }
 
+  /**
+   * 扫描指定根目录下的子文件夹，读取并校验 manifest.json 与基座 SemVer 兼容性，
+   * 合法插件将登记至内存索引表中。
+   */
   private scanDirectory(rootDir: string, source: 'builtin' | 'user') {
     if (!fs.existsSync(rootDir)) return;
     for (const entry of fs.readdirSync(rootDir, { withFileTypes: true })) {
@@ -88,14 +100,21 @@ export class PluginManager {
     }
   }
 
+  /** 返回当前所有已扫描插件的元数据与运行状态列表 */
   public list(): InstalledPluginInfo[] {
     return Array.from(this.plugins.values());
   }
 
+  /** 按插件 ID 查询已安装插件详情；未安装返回 undefined */
   public getInstalled(pluginId: string): InstalledPluginInfo | undefined {
     return this.plugins.get(pluginId);
   }
 
+  /**
+   * 从本地 .zip 插件包执行原子热安装：
+   * 校验 manifest.json 必填字段与基座版本兼容 → 解压至临时目录并原子替换目标目录 →
+   * 自动启用插件并重新扫描刷新内存索引。
+   */
   public installFromZip(zipPath: string): InstalledPluginInfo {
     const zip = new AdmZip(zipPath);
     const manifestEntry = zip.getEntry('manifest.json');
@@ -133,6 +152,7 @@ export class PluginManager {
     return installed;
   }
 
+  /** 卸载指定用户插件（内置插件禁止卸载），删除其磁盘目录、停用状态记录及内存索引 */
   public uninstall(pluginId: string) {
     const info = this.plugins.get(pluginId);
     if (!info) return;
@@ -145,6 +165,7 @@ export class PluginManager {
     this.plugins.delete(pluginId);
   }
 
+  /** 切换指定插件的启用/停用状态并持久化保存 */
   public toggle(pluginId: string, enabled: boolean) {
     const info = this.plugins.get(pluginId);
     if (!info) return;

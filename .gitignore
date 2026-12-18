@@ -8,9 +8,8 @@ dist-electron/
 release/
 *.tsbuildinfo
 
-# Demo plugin build artifacts
-plugins/dist-unpacked/
-plugins/dist-zips/
+# Plugin build artifacts
+dist-plugins/
 
 # Rust / Tauri (apps/installer-win)
 apps/installer-win/src-tauri/target/

@@ -1,7 +1,7 @@
 /**
  * @file 插件构建后自动归档脚本
- * @description 读取插件目录的 manifest.json 与 dist/，同步生成开发态免解压目录（dist-unpacked/<id>/）
- *              以及用于热拔插导入和安装包内置的标准 .zip 插件包（dist-zips/<id>-<version>.zip）。
+ * @description 读取插件目录的 manifest.json 与 dist/，同步生成开发态免解压目录（dist-plugins/unpacked/<id>/）
+ *              以及用于热拔插导入和安装包内置的标准 .zip 插件包（dist-plugins/zips/<id>-<version>.zip）。
  */
 
 import fs from 'node:fs';
@@ -21,8 +21,8 @@ if (!fs.existsSync(manifestPath) || !fs.existsSync(distDir)) {
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 const workspaceRoot = path.resolve(pluginRoot, '../..');
-const unpackedTarget = path.join(workspaceRoot, 'plugins/dist-unpacked', manifest.id);
-const zipsDir = path.join(workspaceRoot, 'plugins/dist-zips');
+const unpackedTarget = path.join(workspaceRoot, 'dist-plugins/unpacked', manifest.id);
+const zipsDir = path.join(workspaceRoot, 'dist-plugins/zips');
 
 fs.rmSync(unpackedTarget, { recursive: true, force: true });
 fs.mkdirSync(unpackedTarget, { recursive: true });

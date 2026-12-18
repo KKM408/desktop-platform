@@ -23,8 +23,8 @@ flowchart LR
     SP --> HOST
     SDK --> VUE
     SDK --> REACT
-    VUE -. "构建产出 dist-unpacked / dist-zips" .-> HOST
-    REACT -. "构建产出 dist-unpacked / dist-zips" .-> HOST
+    VUE -. "构建产出 dist-plugins/" .-> HOST
+    REACT -. "构建产出 dist-plugins/" .-> HOST
     VUE -. "预置插件 zip" .-> WIN
     REACT -. "预置插件 zip" .-> WIN
 ```
@@ -61,7 +61,7 @@ BaseWindow (主窗口)
 1. Electron 主进程启动，在 `app.whenReady()` 前调用 `registerPluginSchemePrivileges()`，将 `plugin://` 注册为标准安全特权协议。
 2. `app.whenReady()` 触发 `createMainWindow()`：
    - 实例化 `PluginManager`，读取 `userData/plugin-state.json`（记录停用列表与 Onboarding 状态）。
-   - 依次扫描 `builtinPluginsDir`（开发期指向 `plugins/dist-unpacked`，打包后指向 `resources/builtin-plugins`）和 `userPluginsDir`（`userData/plugins`），解析各插件的 `manifest.json` 并用 `semver` 校验 `engines.host` 版本兼容性。
+   - 依次扫描 `builtinPluginsDir`（开发期指向 `dist-plugins/unpacked`，打包后指向 `resources/builtin-plugins`）和 `userPluginsDir`（`userData/plugins`），解析各插件的 `manifest.json` 并用 `semver` 校验 `engines.host` 版本兼容性。
 3. 注册 `defaultSession` 的 `plugin://` 协议处理器与 `setupCapabilityGuard()` 权限拦截器。
 4. 创建 `BaseWindow` 与 `hostView`，加载基座 UI；`App.vue` 挂载后调用 `window.hostAPI.listPlugins()` 渲染左侧菜单与插件中心卡片。
 
@@ -153,7 +153,7 @@ flowchart TD
   * `vite.config.ts` 设置 `base: './'`。
   * `src/App.tsx` 监听 `hashchange` 处理 `#/chat` 与 `#/prompts` 内部路由，调用 `sdk.invoke('clipboard.writeText')`。
 * **`scripts/pack-plugin.mjs`**：
-  * 在每个插件 `vite build` 后自动执行：将 `manifest.json` + `dist/` 拷贝至 `plugins/dist-unpacked/<id>/`（供基座开发态加载），并打成 `.zip` 写入 `plugins/dist-zips/<id>-<version>.zip`（供热安装与打包分发）。
+  * 在每个插件 `vite build` 后自动执行：将 `manifest.json` + `dist/` 拷贝至 `dist-plugins/unpacked/<id>/`（供基座开发态加载），并打成 `.zip` 写入 `dist-plugins/zips/<id>-<version>.zip`（供热安装与打包分发）。
 
 ### 6. 自定义安装器（`apps/installer-win` & `apps/installer-mac`）
 

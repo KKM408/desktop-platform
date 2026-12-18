@@ -29,9 +29,10 @@ desktop-platform/
 │   └── installer-mac/              # macOS 定制 DMG 打包脚本
 ├── plugins/
 │   ├── plugin-analytics/           # @desktop-platform/plugin-analytics：数据分析插件 (Vue 3)
-│   ├── plugin-ai-assistant/        # @desktop-platform/plugin-ai-assistant：AI 助手插件 (React 18)
-│   ├── dist-unpacked/              # 构建生成的解压版插件（开发态自动加载）
-│   └── dist-zips/                  # 构建生成的 .zip 插件包（热安装/分发）
+│   └── plugin-ai-assistant/        # @desktop-platform/plugin-ai-assistant：AI 助手插件 (React 18)
+├── dist-plugins/                   # 插件统一构建产物（已 gitignore）
+│   ├── unpacked/                   # 解压版插件（开发态基座自动加载）
+│   └── zips/                       # 标准 .zip 插件包（热安装/分发）
 └── scripts/
     └── pack-plugin.mjs             # 插件构建后自动归档脚本
 ```
@@ -60,7 +61,7 @@ pnpm start
 
 启动后：
 1. 点击左侧边栏的 **「智能对话」「提示词库」「数据看板」「报表导出」** 即可按需拉起对应的 React 18 / Vue 3 插件视图。
-2. 点击右上角 **「+ 导入 .zip 插件」**，可选择 `plugins/dist-zips/` 下的 `.zip` 包测试热安装。
+2. 点击右上角 **「+ 导入 .zip 插件」**，可选择 `dist-plugins/zips/` 下的 `.zip` 包测试热安装。
 
 ---
 

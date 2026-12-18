@@ -1,12 +1,18 @@
 /**
  * @file 基座渲染进程全局类型声明
- * @description 声明 Vite 客户端类型及 host-preload 注入到 window.hostAPI 的接口类型。
+ * @description 声明 Vite 客户端类型、Vue 单文件组件模块类型及 host-preload 注入到 window.hostAPI 的接口类型。
  */
 
 /// <reference types="vite/client" />
-import type { InstalledPluginInfo } from '@desktop-platform/shared-protocol';
 
-export interface HostAPI {
+declare module '*.vue' {
+  const component: import('vue').DefineComponent<Record<string, never>, Record<string, never>, unknown>;
+  export default component;
+}
+
+type InstalledPluginInfo = import('@desktop-platform/shared-protocol').InstalledPluginInfo;
+
+interface HostAPI {
   listPlugins: () => Promise<InstalledPluginInfo[]>;
   activatePlugin: (pluginId: string, route?: string) => Promise<void>;
   installZip: () => Promise<InstalledPluginInfo | null>;
@@ -19,8 +25,6 @@ export interface HostAPI {
   onPluginsChanged: (cb: (plugins: InstalledPluginInfo[]) => void) => () => void;
 }
 
-declare global {
-  interface Window {
-    hostAPI: HostAPI;
-  }
+interface Window {
+  hostAPI: HostAPI;
 }

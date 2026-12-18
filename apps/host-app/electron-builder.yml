@@ -1,20 +1,26 @@
 appId: com.acme.desktop-platform
 productName: PluginPlatform
 directories:
+  buildResources: ../../assets/icons
   output: release
 files:
   - dist/**/*
   - dist-electron/**/*
+  - "!dist-electron/**/*.d.ts"
+  - "!dist-electron/**/*.tsbuildinfo"
   - package.json
 extraResources:
-  - from: ../../plugins/dist-zips
+  - from: ../../dist-plugins/unpacked
     to: builtin-plugins
+  - from: ../../assets/icons/128x128@2x.png
+    to: icons/128x128@2x.png
 mac:
+  icon: ../../assets/icons/icon.icns
   category: public.app-category.developer-tools
   target:
     - dmg
 dmg:
-  background: ../installer-mac/assets/dmg-background.png
+  background: ../../assets/dmg/dmg-background.png
   window:
     width: 660
     height: 400
@@ -26,5 +32,6 @@ dmg:
       type: link
       path: /Applications
 win:
+  icon: ../../assets/icons/icon.ico
   target:
     - dir
