@@ -7,7 +7,7 @@
     "build:main": "tsc -p tsconfig.main.json && PRELOAD_ENTRY=host-preload vite build -c vite.preload.config.ts && PRELOAD_ENTRY=plugin-preload vite build -c vite.preload.config.ts",
     "build:renderer": "vite build",
     "build": "pnpm build:main && pnpm build:renderer",
-    "dev": "pnpm build:main && vite"
+    "dev": "pnpm build:main && node ../../scripts/dev-host.mjs"
   },
   "dependencies": {
     "@desktop-platform/shared-protocol": "workspace:*",
