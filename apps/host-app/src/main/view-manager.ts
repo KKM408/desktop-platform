@@ -5,7 +5,7 @@
  */
 
 import { BaseWindow, MessageChannelMain, WebContentsView } from 'electron';
-import { IPC_CHANNELS } from '@app/shared-protocol';
+import { IPC_CHANNELS } from '@desktop-platform/shared-protocol';
 import { PluginManager } from './plugin-manager';
 import { registerPluginProtocolForSession } from './protocol';
 

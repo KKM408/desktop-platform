@@ -5,7 +5,7 @@
 -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import type { InstalledPluginInfo } from '@app/shared-protocol';
+import type { InstalledPluginInfo } from '@desktop-platform/shared-protocol';
 
 const plugins = ref<InstalledPluginInfo[]>([]);
 const activeMenuKey = ref<string>('manager');

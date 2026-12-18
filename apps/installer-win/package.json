@@ -1,5 +1,5 @@
 {
-  "name": "@app/installer-win",
+  "name": "@desktop-platform/installer-win",
   "version": "1.0.0",
   "private": true,
   "type": "module",

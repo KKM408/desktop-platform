@@ -6,7 +6,7 @@
 
 import { app, BaseWindow, dialog, ipcMain, WebContentsView } from 'electron';
 import path from 'node:path';
-import { IPC_CHANNELS } from '@app/shared-protocol';
+import { IPC_CHANNELS } from '@desktop-platform/shared-protocol';
 import { PluginManager } from './plugin-manager';
 import { registerPluginSchemePrivileges, setupPluginProtocol } from './protocol';
 import { PluginViewManager } from './view-manager';
@@ -22,7 +22,7 @@ function createMainWindow() {
   const userPluginsDir = path.join(app.getPath('userData'), 'plugins');
   const builtinPluginsDir = app.isPackaged
     ? path.join(process.resourcesPath, 'builtin-plugins')
-    : path.resolve(__dirname, '../../../../plugins-demo/dist-unpacked');
+    : path.resolve(__dirname, '../../../../plugins/dist-unpacked');
 
   const pluginManager = new PluginManager(
     app.getVersion() || '1.0.0',

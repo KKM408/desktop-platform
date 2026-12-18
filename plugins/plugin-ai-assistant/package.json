@@ -1,5 +1,5 @@
 {
-  "name": "@demo/plugin-vue3",
+  "name": "@desktop-platform/plugin-ai-assistant",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,11 +8,14 @@
     "build": "vite build && node ../../scripts/pack-plugin.mjs"
   },
   "dependencies": {
-    "@app/plugin-sdk": "workspace:*",
-    "vue": "^3.5.13"
+    "@desktop-platform/plugin-sdk": "workspace:*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.1",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.7.3",
     "vite": "^6.0.11"
   }

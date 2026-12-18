@@ -13,8 +13,8 @@ desktop-platform/
 ├── pnpm-workspace.yaml
 ├── package.json
 ├── packages/
-│   ├── shared-protocol/            # 共享契约：Manifest Schema、IPC 通道常量、权限枚举
-│   └── plugin-sdk/                 # @app/plugin-sdk：提供给 Vue/React 插件的统一 SDK & TS 类型
+│   ├── shared-protocol/            # @desktop-platform/shared-protocol：Manifest Schema、IPC 常量
+│   └── plugin-sdk/                 # @desktop-platform/plugin-sdk：提供给 Vue/React 插件的统一 SDK & TS 类型
 ├── apps/
 │   ├── host-app/                   # Electron 基座主工程
 │   │   ├── src/
@@ -26,9 +26,9 @@ desktop-platform/
 │   │   ├── src-tauri/              # Rust 原生安装引擎（释放压缩包、注册表、快捷方式、回滚）
 │   │   └── src/                    # 安装/卸载前端页面（无边框透明窗口、插件预勾选、进度条）
 │   └── installer-mac/              # macOS 定制 DMG 配置与打包脚本
-└── plugins-demo/
-    ├── plugin-vue3/                # 独立 Vue 3 + Vite 插件示例
-    └── plugin-react18/             # 独立 React 18 + Vite 插件示例
+└── plugins/
+    ├── plugin-analytics/           # 独立 Vue 3 + Vite 数据分析插件
+    └── plugin-ai-assistant/        # 独立 React 18 + Vite AI 助手插件
 ```
 
 ---
@@ -70,7 +70,7 @@ desktop-platform/
 
 ## 四、Vue / React 插件接入规范（`plugin-sdk`）
 
-1. **SDK 统一封装**：提供 `@app/plugin-sdk`，自动探测 `window.__APP_SDK__`，在独立浏览器开发环境下自动降级为 `BrowserMockSDK`，支持插件脱离 Electron 独立调试。
+1. **SDK 统一封装**：提供 `@desktop-platform/plugin-sdk`，自动探测 `window.__APP_SDK__`，在独立浏览器开发环境下自动降级为 `BrowserMockSDK`，支持插件脱离 Electron 独立调试。
 2. **构建配置要点**：
    - Vite 配置 `base: './'`，保证静态资源在 `plugin://<id>/` 下正确加载。
    - 路由采用 Hash 模式（`createWebHashHistory` / `HashRouter`），确保基座直达 `plugin://<id>/#/dashboard` 不出现 404。

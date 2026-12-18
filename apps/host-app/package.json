@@ -1,5 +1,5 @@
 {
-  "name": "@app/host-app",
+  "name": "@desktop-platform/host-app",
   "version": "1.0.0",
   "private": true,
   "main": "dist-electron/main/index.js",
@@ -10,7 +10,7 @@
     "dev": "pnpm build:main && vite"
   },
   "dependencies": {
-    "@app/shared-protocol": "workspace:*",
+    "@desktop-platform/shared-protocol": "workspace:*",
     "adm-zip": "^0.5.16",
     "semver": "^7.7.1",
     "vue": "^3.5.13"

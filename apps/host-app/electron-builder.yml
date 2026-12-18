@@ -7,7 +7,7 @@ files:
   - dist-electron/**/*
   - package.json
 extraResources:
-  - from: ../../plugins-demo/dist-zips
+  - from: ../../plugins/dist-zips
     to: builtin-plugins
 mac:
   category: public.app-category.developer-tools

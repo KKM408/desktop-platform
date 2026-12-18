@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import semver from 'semver';
-import type { InstalledPluginInfo, PluginManifest } from '@app/shared-protocol';
+import type { InstalledPluginInfo, PluginManifest } from '@desktop-platform/shared-protocol';
 
 interface PersistedState {
   disabledIds: string[];

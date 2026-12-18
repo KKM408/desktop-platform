@@ -1,10 +1,10 @@
 /**
- * @file 插件统一开发 SDK（@app/plugin-sdk）
+ * @file 插件统一开发 SDK（@desktop-platform/plugin-sdk）
  * @description 为 Vue / React 独立插件提供统一的宿主能力调用接口（sdk.invoke / onEvent / postToHost）：
  *              在 Electron 基座中自动桥接 window.__APP_SDK__，在独立浏览器调试时自动降级为 BrowserMockSDK。
  */
 
-import type { PluginCapability } from '@app/shared-protocol';
+import type { PluginCapability } from '@desktop-platform/shared-protocol';
 
 export interface HostBridgeSDK {
   readonly isElectronHost: boolean;

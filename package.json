@@ -3,11 +3,13 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "build:packages": "pnpm --filter @app/shared-protocol --filter @app/plugin-sdk build",
-    "build:plugins": "pnpm --filter @demo/plugin-vue3 --filter @demo/plugin-react18 build",
-    "build:host": "pnpm --filter @app/host-app build",
-    "build:all": "pnpm build:packages && pnpm build:plugins && pnpm build:host",
-    "dev:host": "pnpm build:packages && pnpm --filter @app/host-app dev"
+    "dev": "pnpm build:packages && pnpm --filter @desktop-platform/host-app dev",
+    "start": "pnpm --filter @desktop-platform/host-app exec electron .",
+    "build": "pnpm build:packages && pnpm build:plugins && pnpm build:host",
+    "build:packages": "pnpm --filter \"./packages/*\" build",
+    "build:plugins": "pnpm --filter \"./plugins/*\" build",
+    "build:host": "pnpm --filter @desktop-platform/host-app build",
+    "build:installer": "pnpm --filter @desktop-platform/installer-win build"
   },
   "devDependencies": {
     "adm-zip": "^0.5.16",

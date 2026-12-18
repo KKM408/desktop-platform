@@ -21,8 +21,8 @@ if (!fs.existsSync(manifestPath) || !fs.existsSync(distDir)) {
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 const workspaceRoot = path.resolve(pluginRoot, '../..');
-const unpackedTarget = path.join(workspaceRoot, 'plugins-demo/dist-unpacked', manifest.id);
-const zipsDir = path.join(workspaceRoot, 'plugins-demo/dist-zips');
+const unpackedTarget = path.join(workspaceRoot, 'plugins/dist-unpacked', manifest.id);
+const zipsDir = path.join(workspaceRoot, 'plugins/dist-zips');
 
 fs.rmSync(unpackedTarget, { recursive: true, force: true });
 fs.mkdirSync(unpackedTarget, { recursive: true });

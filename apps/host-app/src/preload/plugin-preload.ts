@@ -5,7 +5,7 @@
  */
 
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC_CHANNELS } from '@app/shared-protocol';
+import { IPC_CHANNELS } from '@desktop-platform/shared-protocol';
 
 let directPort: MessagePort | null = null;
 const messageHandlers = new Set<(msg: unknown) => void>();

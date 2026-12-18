@@ -1,11 +1,11 @@
 <!--
   @file Vue 3 数据分析插件主组件
-  @description 演示插件内部 Hash 路由（#/dashboard、#/export）与 @app/plugin-sdk 受控能力调用
+  @description 演示插件内部 Hash 路由（#/dashboard、#/export）与 @desktop-platform/plugin-sdk 受控能力调用
                （获取基座版本、打开文件选择器、发送系统通知）。
 -->
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import { sdk } from '@app/plugin-sdk';
+import { sdk } from '@desktop-platform/plugin-sdk';
 
 const currentHash = ref(window.location.hash || '#/dashboard');
 const origin = window.location.origin;

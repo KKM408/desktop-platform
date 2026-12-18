@@ -9,8 +9,8 @@ release/
 *.tsbuildinfo
 
 # Demo plugin build artifacts
-plugins-demo/dist-unpacked/
-plugins-demo/dist-zips/
+plugins/dist-unpacked/
+plugins/dist-zips/
 
 # Rust / Tauri (apps/installer-win)
 apps/installer-win/src-tauri/target/

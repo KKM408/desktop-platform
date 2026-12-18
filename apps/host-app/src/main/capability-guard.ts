@@ -5,7 +5,7 @@
  */
 
 import { app, clipboard, dialog, ipcMain, Notification } from 'electron';
-import { IPC_CHANNELS, type BridgeRequest, type Permission, type PluginCapability } from '@app/shared-protocol';
+import { IPC_CHANNELS, type BridgeRequest, type Permission, type PluginCapability } from '@desktop-platform/shared-protocol';
 import { PluginManager } from './plugin-manager';
 
 const CAPABILITY_PERMISSION_MAP: Record<PluginCapability, Permission | null> = {

@@ -4,7 +4,7 @@
  */
 
 /// <reference types="vite/client" />
-import type { InstalledPluginInfo } from '@app/shared-protocol';
+import type { InstalledPluginInfo } from '@desktop-platform/shared-protocol';
 
 export interface HostAPI {
   listPlugins: () => Promise<InstalledPluginInfo[]>;

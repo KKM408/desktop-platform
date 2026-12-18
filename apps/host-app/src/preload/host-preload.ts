@@ -5,7 +5,7 @@
  */
 
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC_CHANNELS } from '@app/shared-protocol';
+import { IPC_CHANNELS } from '@desktop-platform/shared-protocol';
 
 contextBridge.exposeInMainWorld('hostAPI', {
   listPlugins: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_GET_PLUGINS),

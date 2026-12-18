@@ -12,12 +12,12 @@
 
 ```mermaid
 flowchart LR
-    SP["@app/shared-protocol<br/>(Manifest 契约 & IPC 常量)"]
-    SDK["@app/plugin-sdk<br/>(插件统一调用 SDK)"]
-    HOST["@app/host-app<br/>(Electron 基座主程序 + 外壳 UI)"]
-    VUE["@demo/plugin-vue3<br/>(Vue 3 独立插件)"]
-    REACT["@demo/plugin-react18<br/>(React 18 独立插件)"]
-    WIN["@app/installer-win<br/>(Tauri 2 + Vue 3 安装器)"]
+    SP["@desktop-platform/shared-protocol<br/>(Manifest 契约 & IPC 常量)"]
+    SDK["@desktop-platform/plugin-sdk<br/>(插件统一调用 SDK)"]
+    HOST["@desktop-platform/host-app<br/>(Electron 基座主程序 + 外壳 UI)"]
+    VUE["@desktop-platform/plugin-analytics<br/>(数据分析插件 · Vue 3)"]
+    REACT["@desktop-platform/plugin-ai-assistant<br/>(AI 助手插件 · React 18)"]
+    WIN["@desktop-platform/installer-win<br/>(Tauri 2 + Vue 3 安装器)"]
 
     SP --> SDK
     SP --> HOST
@@ -61,7 +61,7 @@ BaseWindow (主窗口)
 1. Electron 主进程启动，在 `app.whenReady()` 前调用 `registerPluginSchemePrivileges()`，将 `plugin://` 注册为标准安全特权协议。
 2. `app.whenReady()` 触发 `createMainWindow()`：
    - 实例化 `PluginManager`，读取 `userData/plugin-state.json`（记录停用列表与 Onboarding 状态）。
-   - 依次扫描 `builtinPluginsDir`（开发期指向 `plugins-demo/dist-unpacked`，打包后指向 `resources/builtin-plugins`）和 `userPluginsDir`（`userData/plugins`），解析各插件的 `manifest.json` 并用 `semver` 校验 `engines.host` 版本兼容性。
+   - 依次扫描 `builtinPluginsDir`（开发期指向 `plugins/dist-unpacked`，打包后指向 `resources/builtin-plugins`）和 `userPluginsDir`（`userData/plugins`），解析各插件的 `manifest.json` 并用 `semver` 校验 `engines.host` 版本兼容性。
 3. 注册 `defaultSession` 的 `plugin://` 协议处理器与 `setupCapabilityGuard()` 权限拦截器。
 4. 创建 `BaseWindow` 与 `hostView`，加载基座 UI；`App.vue` 挂载后调用 `window.hostAPI.listPlugins()` 渲染左侧菜单与插件中心卡片。
 
@@ -119,7 +119,7 @@ flowchart TD
 
 ### 2. 插件开发 SDK（`packages/plugin-sdk`）
 
-* **`packages/plugin-sdk/src/index.ts`**：
+* **`packages/plugin-sdk/src/index.ts`**（`@desktop-platform/plugin-sdk`）：
   * 定义 `HostBridgeSDK` 接口（`isElectronHost`、`invoke`、`onEvent`、`postToHost`、`onHostMessage`）。
   * `resolveSDK()` 自动检测 `window.__APP_SDK__`：在 Electron 基座中走真实 Preload 桥接；在独立浏览器 `vite dev` 调试时自动降级为 `BrowserMockSDK`，返回模拟版本号与模拟文件路径。
 
@@ -134,7 +134,7 @@ flowchart TD
 | `src/main/capability-guard.ts` | `setupCapabilityGuard()` | 监听 `plugin:bridge`，从 `event.sender.getURL()` 提取真实 `pluginId`，对照 `CAPABILITY_PERMISSION_MAP` 校验 `manifest.permissions`，通过后才分发到 `dialog` / `Notification` / `clipboard`。 |
 | `src/preload/host-preload.ts` | `window.hostAPI` | 通过 `contextBridge` 暴露基座外壳所需的插件管理、视图坐标与 Onboarding 接口。 |
 | `src/preload/plugin-preload.ts` | `window.__APP_SDK__` | 通过 `contextBridge` 暴露插件所需的受控 `invoke`、事件监听与 `MessagePort` 直连收发。 |
-| `apps/host-app/vite.preload.config.ts` | Preload 单文件打包 | **关键工程设计**：由于两个视图均开启了 `sandbox: true`，沙箱内禁止 `require` 外部模块。通过 `PRELOAD_ENTRY` 分别将 `host-preload.ts` 和 `plugin-preload.ts` 打包为单文件 CJS（内联 `@app/shared-protocol`，仅保留 `external: ['electron']`）。 |
+| `apps/host-app/vite.preload.config.ts` | Preload 单文件打包 | **关键工程设计**：由于两个视图均开启了 `sandbox: true`，沙箱内禁止 `require` 外部模块。通过 `PRELOAD_ENTRY` 分别将 `host-preload.ts` 和 `plugin-preload.ts` 打包为单文件 CJS（内联 `@desktop-platform/shared-protocol`，仅保留 `external: ['electron']`）。 |
 
 ### 4. 基座外壳 UI（`apps/host-app/src/renderer/App.vue`）
 
@@ -144,16 +144,16 @@ flowchart TD
   * 点击插件菜单时，调用 `setViewVisible(true)` + `syncBounds()` 将 `contentSlotRef` 的精确矩形坐标同步给 `PluginViewManager`，再调用 `activatePlugin(pluginId, route)`。
 * **首次启动引导（`showOnboarding`）**：未完成引导时展示半透明毛玻璃引导卡，列出检测到的预置插件。
 
-### 5. Vue 3 与 React 18 独立插件（`plugins-demo` & `scripts/pack-plugin.mjs`）
+### 5. 业务独立插件（`plugins` & `scripts/pack-plugin.mjs`）
 
-* **`plugins-demo/plugin-vue3`**（`com.acme.analytics`）：
+* **`plugins/plugin-analytics`**（`com.acme.analytics`，Vue 3）：
   * `vite.config.ts` 设置 `base: './'`。
   * `src/App.vue` 监听 `hashchange` 处理 `#/dashboard` 与 `#/export` 内部路由，调用 `sdk.invoke('dialog.openFile')` 与 `sdk.invoke('host.notify')`。
-* **`plugins-demo/plugin-react18`**（`com.acme.ai-assistant`）：
+* **`plugins/plugin-ai-assistant`**（`com.acme.ai-assistant`，React 18）：
   * `vite.config.ts` 设置 `base: './'`。
   * `src/App.tsx` 监听 `hashchange` 处理 `#/chat` 与 `#/prompts` 内部路由，调用 `sdk.invoke('clipboard.writeText')`。
 * **`scripts/pack-plugin.mjs`**：
-  * 在每个插件 `vite build` 后自动执行：将 `manifest.json` + `dist/` 拷贝至 `plugins-demo/dist-unpacked/<id>/`（供基座开发态加载），并打成 `.zip` 写入 `plugins-demo/dist-zips/<id>-<version>.zip`（供热安装与打包分发）。
+  * 在每个插件 `vite build` 后自动执行：将 `manifest.json` + `dist/` 拷贝至 `plugins/dist-unpacked/<id>/`（供基座开发态加载），并打成 `.zip` 写入 `plugins/dist-zips/<id>-<version>.zip`（供热安装与打包分发）。
 
 ### 6. 自定义安装器（`apps/installer-win` & `apps/installer-mac`）
 
@@ -172,14 +172,14 @@ flowchart TD
 cd /Users/zhang/Desktop/My/desktop-platform
 
 # 1. 全量编译（共享包 + 插件打包 + 基座主进程/Preload/渲染进程）
-pnpm build:all
+pnpm build
 
 # 2. 启动 Electron 基座（预览内置 Vue 3 / React 18 插件与热拔插）
-pnpm --filter @app/host-app exec electron .
+pnpm start
 
 # 3. 单独预览 Windows 安装器前端界面（浏览器模式）
-pnpm --filter @app/installer-win dev
+pnpm --filter @desktop-platform/installer-win dev
 
 # 4. 在 Windows（已装 Rust + MSVC）上打包原生 .exe 安装器
-pnpm --filter @app/installer-win tauri:build
+pnpm --filter @desktop-platform/installer-win tauri:build
 ```

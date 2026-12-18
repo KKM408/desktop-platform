@@ -17,7 +17,7 @@ importers:
 
   apps/host-app:
     dependencies:
-      '@app/shared-protocol':
+      '@desktop-platform/shared-protocol':
         specifier: workspace:*
         version: link:../../packages/shared-protocol
       adm-zip:
@@ -41,7 +41,7 @@ importers:
         version: 7.8.0
       '@vitejs/plugin-vue':
         specifier: ^5.2.1
-        version: 5.2.4(vite@6.4.6)(vue@3.5.47(typescript@5.9.3))
+        version: 5.2.4(vite@6.4.6(@types/node@22.20.8))(vue@3.5.47(typescript@5.9.3))
       electron:
         specifier: ^35.0.0
         version: 35.7.5
@@ -66,7 +66,7 @@ importers:
         version: 2.13.1
       '@vitejs/plugin-vue':
         specifier: ^5.2.1
-        version: 5.2.4(vite@6.4.6)(vue@3.5.47(typescript@5.9.3))
+        version: 5.2.4(vite@6.4.6(@types/node@22.20.8))(vue@3.5.47(typescript@5.9.3))
       typescript:
         specifier: ^5.7.3
         version: 5.9.3
@@ -76,7 +76,7 @@ importers:
 
   packages/plugin-sdk:
     dependencies:
-      '@app/shared-protocol':
+      '@desktop-platform/shared-protocol':
         specifier: workspace:*
         version: link:../shared-protocol
     devDependencies:
@@ -90,9 +90,9 @@ importers:
         specifier: ^5.7.3
         version: 5.9.3
 
-  plugins-demo/plugin-react18:
+  plugins/plugin-ai-assistant:
     dependencies:
-      '@app/plugin-sdk':
+      '@desktop-platform/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       react:
@@ -110,7 +110,7 @@ importers:
         version: 18.3.7(@types/react@18.3.33)
       '@vitejs/plugin-react':
         specifier: ^4.3.4
-        version: 4.7.0(vite@6.4.6)
+        version: 4.7.0(vite@6.4.6(@types/node@22.20.8))
       typescript:
         specifier: ^5.7.3
         version: 5.9.3
@@ -118,9 +118,9 @@ importers:
         specifier: ^6.0.11
         version: 6.4.6(@types/node@22.20.8)
 
-  plugins-demo/plugin-vue3:
+  plugins/plugin-analytics:
     dependencies:
-      '@app/plugin-sdk':
+      '@desktop-platform/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       vue:
@@ -129,7 +129,7 @@ importers:
     devDependencies:
       '@vitejs/plugin-vue':
         specifier: ^5.2.1
-        version: 5.2.4(vite@6.4.6)(vue@3.5.47(typescript@5.9.3))
+        version: 5.2.4(vite@6.4.6(@types/node@22.20.8))(vue@3.5.47(typescript@5.9.3))
       typescript:
         specifier: ^5.7.3
         version: 5.9.3
@@ -1569,7 +1569,7 @@ snapshots:
       '@types/node': 22.20.8
     optional: true
 
-  '@vitejs/plugin-react@4.7.0(vite@6.4.6)':
+  '@vitejs/plugin-react@4.7.0(vite@6.4.6(@types/node@22.20.8))':
     dependencies:
       '@babel/core': 7.29.20
       '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.20)
@@ -1581,7 +1581,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-vue@5.2.4(vite@6.4.6)(vue@3.5.47(typescript@5.9.3))':
+  '@vitejs/plugin-vue@5.2.4(vite@6.4.6(@types/node@22.20.8))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
       vite: 6.4.6(@types/node@22.20.8)
       vue: 3.5.47(typescript@5.9.3)
