@@ -4,26 +4,34 @@
  *              以及受控宿主能力列表（PluginCapability）和请求体结构（BridgeRequest）。
  */
 
+import type { PluginCapability } from './capabilities/index.js';
+
 export const IPC_CHANNELS = {
+  /** [基座渲染 -> 主进程] 获取当前全部已安装（内置/用户）插件清单及启用状态列表 */
   HOST_GET_PLUGINS: 'host:plugins:list',
+  /** [基座渲染 -> 主进程] 激活指定插件的 WebContentsView 容器并跳转至目标 Hash 路由 */
   HOST_ACTIVATE_PLUGIN: 'host:plugins:activate',
+  /** [基座渲染 -> 主进程] 唤起系统文件选择器导入本地 .zip 插件包并执行热安装 */
   HOST_INSTALL_ZIP: 'host:plugins:install-zip',
+  /** [基座渲染 -> 主进程] 销毁目标用户插件视图并从磁盘与索引中彻底卸载 */
   HOST_UNINSTALL_PLUGIN: 'host:plugins:uninstall',
+  /** [基座渲染 -> 主进程] 切换指定插件的启用/停用状态并持久化（停用时同步销毁视图） */
   HOST_TOGGLE_PLUGIN: 'host:plugins:toggle',
+  /** [基座渲染 -> 主进程] 同步右侧插件插槽区域的视口坐标（x/y/width/height）以贴合布局 */
   HOST_UPDATE_BOUNDS: 'host:view:update-bounds',
+  /** [基座渲染 -> 主进程] 控制当前活跃插件 WebContentsView 的显隐（切回插件中心或引导层时隐藏） */
   HOST_SET_VIEW_VISIBLE: 'host:view:set-visible',
+  /** [基座渲染 -> 主进程] 查询首次启动 Onboarding 引导流程是否已完成 */
   HOST_GET_ONBOARDING_STATE: 'host:onboarding:state',
+  /** [基座渲染 -> 主进程] 标记首次启动 Onboarding 引导已完成并持久化保存 */
   HOST_COMPLETE_ONBOARDING: 'host:onboarding:complete',
+  /** [主进程 -> 基座渲染] 插件安装、卸载或启停变更后主动推送最新插件列表以刷新导航与卡片 */
   HOST_PLUGINS_CHANGED: 'host:plugins:changed',
+  /** [插件沙箱 -> 主进程] 插件通过 SDK 调用受权限保护的宿主原生能力统一桥接通道（经 Capability Guard 鉴权） */
   PLUGIN_BRIDGE: 'plugin:bridge',
+  /** [主进程 -> 插件沙箱] 插件页面加载完成后由主进程投递 MessageChannelMain 直连端口（port2） */
   PLUGIN_DIRECT_PORT: 'host:direct-port',
 } as const;
-
-export type PluginCapability =
-  | 'dialog.openFile'
-  | 'host.notify'
-  | 'clipboard.writeText'
-  | 'host.getAppVersion';
 
 export interface BridgeRequest {
   capability: PluginCapability;

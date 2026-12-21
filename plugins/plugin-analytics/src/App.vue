@@ -1,37 +1,66 @@
 <!--
   @file Vue 3 数据分析插件主组件
   @description 演示插件内部 Hash 路由（#/dashboard、#/export）与 @desktop-platform/plugin-sdk 受控能力调用
-               （获取基座版本、打开文件选择器、发送系统通知）。
+               （获取基座版本、打开文件选择器、发送系统通知，以及在报表导出中心编排本地 CSV 导出闭环）。
 -->
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import { sdk } from '@desktop-platform/plugin-sdk';
+import {
+  exportAnalyticsReportCsv,
+  SAMPLE_REPORT_ROWS,
+} from './services/report-export';
 
 const currentHash = ref(window.location.hash || '#/dashboard');
 const origin = window.location.origin;
-const hostVersion = ref('-');
+const hostVersion = ref('---');
 const selectedFiles = ref<string[]>([]);
+const exporting = ref(false);
+const exportMessage = ref('');
+const exportError = ref('');
 
 function onHashChange() {
   currentHash.value = window.location.hash || '#/dashboard';
 }
 
 async function pickFile() {
-  const res = await sdk.invoke<{ canceled: boolean; filePaths: string[] }>('dialog.openFile', {
+  const res = await sdk.dialog.openFile({
     properties: ['openFile'],
   });
   if (!res.canceled) {
     selectedFiles.value = res.filePaths;
-    await sdk.invoke('host.notify', {
+    await sdk.host.notify({
       title: 'Vue 3 插件通知',
       body: `已选择文件: ${res.filePaths[0] ?? ''}`,
     });
   }
 }
 
+async function handleExportReport() {
+  if (exporting.value) {
+    return;
+  }
+  exporting.value = true;
+  exportMessage.value = '';
+  exportError.value = '';
+
+  try {
+    const res = await exportAnalyticsReportCsv(SAMPLE_REPORT_ROWS);
+    if (res.canceled) {
+      exportMessage.value = '已取消导出';
+    } else {
+      exportMessage.value = `导出成功 (${res.bytesWritten} 字节)：${res.filePath}`;
+    }
+  } catch (err) {
+    exportError.value = err instanceof Error ? err.message : String(err);
+  } finally {
+    exporting.value = false;
+  }
+}
+
 onMounted(async () => {
   window.addEventListener('hashchange', onHashChange);
-  hostVersion.value = await sdk.invoke<string>('host.getAppVersion');
+  hostVersion.value = await sdk.host.getAppVersion();
 });
 
 onUnmounted(() => {
@@ -59,7 +88,32 @@ onUnmounted(() => {
 
     <div class="card" v-else>
       <h3>报表导出中心</h3>
-      <p>由基座贡献菜单 #/export 直达，后续页面跳转完全由插件内部接管。</p>
+      <p>业务层编排基座原子能力（dialog.saveFile → fs.writeFile → host.notify），将以下指标导出为本地 CSV。</p>
+
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>指标名称</th>
+            <th>数值</th>
+            <th>单位</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in SAMPLE_REPORT_ROWS" :key="row.id">
+            <td>{{ row.date }}</td>
+            <td>{{ row.metric }}</td>
+            <td>{{ row.value }}</td>
+            <td>{{ row.unit }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <button :disabled="exporting" @click="handleExportReport">
+        {{ exporting ? '正在导出...' : '导出 CSV 报表到本地' }}
+      </button>
+      <div v-if="exportMessage" class="result">{{ exportMessage }}</div>
+      <div v-if="exportError" class="error">{{ exportError }}</div>
     </div>
   </div>
 </template>
@@ -73,6 +127,11 @@ p { color: #94a3b8; font-size: 14px; margin-bottom: 16px; }
 .tabs a { color: #cbd5e1; text-decoration: none; padding: 6px 12px; border-radius: 6px; background: #1e293b; font-size: 13px; }
 .tabs a.active { background: #10b981; color: #052e16; font-weight: 600; }
 .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 20px; }
+.report-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
+.report-table th, .report-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #334155; }
+.report-table th { color: #94a3b8; font-weight: 600; }
 button { background: #10b981; color: #052e16; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
 .result { margin-top: 12px; font-size: 13px; color: #38bdf8; }
+.error { margin-top: 12px; font-size: 13px; color: #f87171; }
 </style>

@@ -8,6 +8,7 @@ export type Permission =
   | 'fs:read:workspace'
   | 'fs:write:workspace'
   | 'dialog:openFile'
+  | 'dialog:saveFile'
   | 'clipboard:read'
   | 'clipboard:write'
   | 'host:notification'

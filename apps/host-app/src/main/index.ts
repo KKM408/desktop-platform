@@ -9,8 +9,8 @@ import path from 'node:path';
 import { PluginManager } from './plugin-manager';
 import { registerPluginSchemePrivileges, setupPluginProtocol } from './protocol';
 import { PluginViewManager } from './view-manager';
-import { setupCapabilityGuard } from './capability-guard';
-import { registerHostIpc } from './ipc';
+import { setupCapabilityGuard } from './capabilities';
+import { registerIpcHandlers } from './ipc';
 
 registerPluginSchemePrivileges();
 
@@ -80,8 +80,8 @@ function createMainWindow() {
     viewManager?.getPluginIdByWebContentsId(webContentsId)
   );
 
-  // 委托 src/main/ipc 统一注册插件管理与基座壳层控制 IPC 接口
-  registerHostIpc({
+  // 委托 src/main/ipc 统一注册基座基础能力与插件业务能力 IPC 接口
+  registerIpcHandlers({
     pluginManager,
     getViewManager: () => viewManager,
     getHostView: () => hostView,

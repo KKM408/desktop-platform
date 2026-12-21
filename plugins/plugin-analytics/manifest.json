@@ -14,5 +14,5 @@
       { "id": "analytics-export", "title": "报表导出", "route": "#/export", "order": 2 }
     ]
   },
-  "permissions": ["dialog:openFile", "host:notification"]
+  "permissions": ["dialog:openFile", "dialog:saveFile", "fs:write:workspace", "host:notification"]
 }
