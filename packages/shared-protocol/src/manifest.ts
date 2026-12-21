@@ -21,6 +21,15 @@ export interface PluginMenuContribution {
   order?: number;
 }
 
+export type AppEnv = 'development' | 'staging' | 'production';
+
+export interface PluginDevServerConfig {
+  /** 是否在开发/测试环境启用本地 Dev Server 热加载（生产环境强制忽略） */
+  enabled: boolean;
+  /** 本机开发服务地址，仅允许 http(s)://localhost:<port> 或 http(s)://127.0.0.1:<port> */
+  url: string;
+}
+
 export interface PluginManifest {
   id: string;
   name: string;
@@ -36,6 +45,7 @@ export interface PluginManifest {
     menus: PluginMenuContribution[];
   };
   permissions: Permission[];
+  devServer?: PluginDevServerConfig;
   signature?: string;
 }
 

@@ -8,7 +8,7 @@
 
 ### 1. Monorepo 拓扑与包依赖关系
 
-整个工作区采用 `pnpm workspace` 管理，分为**共享契约层、插件开发 SDK 层、基座宿主层、独立插件示例层、自定义安装器层**五大部分：
+整个工作区采用 `pnpm workspace` + `Turborepo` 管理，分为**共享契约层、插件开发 SDK 层、基座宿主层（`electron-vite`）、独立插件示例层、自定义安装器层**五大部分：
 
 ```mermaid
 flowchart LR
@@ -37,8 +37,8 @@ flowchart LR
 
 ```text
 BaseWindow (主窗口)
-├── WebContentsView #0: hostView (apps/host-app/dist/index.html)
-│   ├── Preload: host-preload.js (sandbox: true, 注入 window.hostAPI)
+├── WebContentsView #0: hostView (apps/host-app/out/renderer/index.html)
+│   ├── Preload: out/preload/host-preload.js (sandbox: true, 注入 window.hostAPI)
 │   └── 职责: 渲染左侧贡献菜单、顶部栏、插件中心首页、Onboarding 引导层
 │
 └── WebContentsView #1..N: 插件容器 (按需懒加载创建)
@@ -92,12 +92,12 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A["Vue/React 插件调用 sdk.invoke('dialog.openFile', opts)"] --> B["plugin-preload.ts 转发至 ipcRenderer.invoke('plugin:bridge')"]
-    B --> C["主进程 capability-guard.ts 拦截"]
-    C --> D["通过 event.sender.getURL() 解析真实 pluginId<br/>(不信任插件自报身份)"]
-    D --> E{"插件已启用且 manifest.permissions<br/>包含 'dialog:openFile'?"}
+    A["Vue/React 插件调用 sdk.dialog.saveFile / sdk.fs.writeFile"] --> B["plugin-preload.ts 转发至 ipcRenderer.invoke('plugin:bridge')"]
+    B --> C["主进程 capabilities/index.ts 守卫拦截"]
+    C --> D["5 重校验：webContents.id 强绑定 + Origin 校验 + 启用态 + 能力白名单 + manifest.permissions"]
+    D --> E{"全部校验通过?"}
     E -- 否 --> F["抛出 Security Error 拒绝执行"]
-    E -- 是 --> G["调用 Electron 原生 dialog.showOpenDialog 并返回结果"]
+    E -- 是 --> G["分发至对应子域处理器 (dialog / fs / host / clipboard)<br/>高危 fs.writeFile 额外核销一次性路径授权"]
 ```
 
 #### 流程 D：`.zip` 热拔插与生命周期闭环
@@ -113,47 +113,46 @@ flowchart TD
 
 | 文件路径 | 核心导出与职责 |
 | :--- | :--- |
-| `packages/shared-protocol/src/manifest.ts` | 定义 `Permission` 权限联合类型、`PluginMenuContribution`（`id`/`title`/`route`/`order`）、`PluginManifest`（完整插件清单契约）和 `InstalledPluginInfo`（运行期插件信息含 `installDir`/`enabled`/`source`）。 |
-| `packages/shared-protocol/src/ipc.ts` | 定义 `IPC_CHANNELS` 常量表（`host:plugins:*`、`host:view:*`、`host:onboarding:*`、`plugin:bridge`、`host:direct-port`）及 `PluginCapability` 能力枚举。 |
-| `packages/shared-protocol/tsconfig.json` | 使用 `module: CommonJS` 编译，保证 Electron 主进程可以直接 `require` 加载而不报 ESM 导出错误。 |
+| `packages/shared-protocol/src/manifest.ts` | 定义 `AppEnv`、`PluginDevServerConfig`、`Permission` 权限联合类型、`PluginMenuContribution`、`PluginManifest` 和 `InstalledPluginInfo`。 |
+| `packages/shared-protocol/src/capabilities/` | 分域定义 `dialog` / `fs` / `host` 请求响应 DTO 及 `PluginCapabilityMap` 强类型能力映射表。 |
+| `packages/shared-protocol/src/ipc.ts` | 定义 `IPC_CHANNELS` 通道常量表及 `BridgeRequest` 契约。 |
+| `packages/shared-protocol/tsconfig.json` | 使用 `module: NodeNext` / `moduleResolution: NodeNext` 编译为 CommonJS，兼容 Electron 主进程与现代 TypeScript。 |
 
 ### 2. 插件开发 SDK（`packages/plugin-sdk`）
 
 * **`packages/plugin-sdk/src/index.ts`**（`@desktop-platform/plugin-sdk`）：
-  * 定义 `HostBridgeSDK` 接口（`isElectronHost`、`invoke`、`onEvent`、`postToHost`、`onHostMessage`）。
-  * `resolveSDK()` 自动检测 `window.__APP_SDK__`：在 Electron 基座中走真实 Preload 桥接；在独立浏览器 `vite dev` 调试时自动降级为 `BrowserMockSDK`，返回模拟版本号与模拟文件路径。
+  * 定义 `HostBridgeSDK` 接口，保留底层 `invoke` / `onEvent` / `postToHost` / `onHostMessage`，并提供强类型语义命名空间（`sdk.host` / `sdk.dialog` / `sdk.fs` / `sdk.clipboard`）。
+  * `resolveRawBridge()` 自动检测 `window.__APP_SDK__`：在 Electron 基座中走真实 Preload 桥接；在独立浏览器 `vite dev` 调试时自动降级为 `src/mocks/browser-mock.ts`（含 `fs.writeFile` 浏览器 Blob 下载模拟）。
 
 ### 3. Electron 基座核心（`apps/host-app/src/main` & `preload`）
 
 | 文件路径 | 核心类/函数 | 代码逻辑梳理 |
 | :--- | :--- | :--- |
-| `src/main/index.ts` | `createMainWindow()` | 1. 注册 `plugin` 特权协议。<br>2. 初始化 `PluginManager`、`setupPluginProtocol`、`setupCapabilityGuard`。<br>3. 创建 `BaseWindow` 与底层 `hostView`，监听 `resize` 同步 `hostView` 尺寸。<br>4. 注册全部 `ipcMain.handle`（列表、激活、Bounds 同步、显隐控制、`.zip` 安装、卸载、启停、Onboarding 状态）。 |
+| `src/main/index.ts` | `createMainWindow()` | 1. 注册 `plugin` 特权协议，解析 `resolveAppEnv(app.isPackaged)`。<br>2. 初始化 `PluginManager`、`PluginViewManager`、`setupPluginProtocol`、`setupCapabilityGuard`。<br>3. 创建 `BaseWindow`（带公共窗口图标）与 `hostView`，委托 `src/main/ipc` 注册全部控制接口。 |
+| `src/main/env.ts` | `resolveAppEnv()` / `resolvePluginDevServerUrl()` | 集中管理三环境（`development` / `staging` / `production`，由 `electron-vite` 编译期静态注入 `MAIN_VITE_APP_ENV`）及插件 `manifest.devServer` 本机 URL 安全判定；生产环境强制返回 `null`。 |
+| `src/main/ipc/` | `registerIpcHandlers()` | 按「基座基础能力（`host-ipc.ts`）」与「插件管理业务（`plugin-ipc.ts`）」双域拆分注册全部 9 个基座控制 IPC。 |
 | `src/main/plugin-manager.ts` | `PluginManager` | - `scanAll()` / `scanDirectory()`：扫描内置与用户目录，校验 `manifest.json` 与 `semver.satisfies`。<br>- `installFromZip()`：使用 `adm-zip` 校验并原子替换解压。<br>- `toggle()` / `uninstall()`：维护 `plugin-state.json` 并阻止卸载内置插件。 |
 | `src/main/protocol.ts` | `registerPluginProtocolForSession()` | - 使用 `WeakSet<Session>` 防止同一 Session 重复注册。<br>- 以 `path.dirname(plugin.manifest.entry)`（即 `dist/`）作为 `plugin://` 根路径，`url.pathname === '/'` 时映射到入口 HTML，其余请求映射到对应静态资源。<br>- 校验 `targetPath.startsWith(pluginRoot + path.sep)` 防止 `../` 路径穿越。 |
-| `src/main/view-manager.ts` | `PluginViewManager` | - `activate(pluginId, route)`：隐藏旧插件 View；若目标插件尚未创建，则新建 `WebContentsView`（`sandbox: true`、`partition: persist:plugin-${pluginId}`），**先调用 `registerPluginProtocolForSession` 绑定当前独立 Session**，再 `loadURL('plugin://...')`。<br>- `setupDirectChannel()`：在 `did-finish-load` 后创建 `MessageChannelMain` 并把 `port2` 发送给插件。<br>- `recycleIdleViews()`：定时清理 10 分钟未活跃视图。 |
-| `src/main/capability-guard.ts` | `setupCapabilityGuard()` | 监听 `plugin:bridge`，从 `event.sender.getURL()` 提取真实 `pluginId`，对照 `CAPABILITY_PERMISSION_MAP` 校验 `manifest.permissions`，通过后才分发到 `dialog` / `Notification` / `clipboard`。 |
+| `src/main/view-manager.ts` | `PluginViewManager` | - 维护 `webContents.id -> pluginId` 强绑定映射（`destroy` 与 `destroyed` 事件双路径清理）。<br>- `activate(pluginId, route)`：隐藏旧插件 View；首次激活时创建独立沙箱 `WebContentsView` 并按环境决定加载 `plugin://` 或本机 `devServer` URL。<br>- `setupDirectChannel()` & `recycleIdleViews()`：建立 `MessageChannelMain` 直连并回收 10 分钟闲置视图。 |
+| `src/main/capabilities/` | `setupCapabilityGuard()` | 统一守卫 `plugin:bridge`（5 道防线）并按注册表分发至 `host` / `dialog` / `fs` / `clipboard` 子域处理器；`path-grant.ts` 为 `dialog.saveFile -> fs.writeFile` 提供一次性用户确认路径授权。 |
 | `src/preload/host-preload.ts` | `window.hostAPI` | 通过 `contextBridge` 暴露基座外壳所需的插件管理、视图坐标与 Onboarding 接口。 |
 | `src/preload/plugin-preload.ts` | `window.__APP_SDK__` | 通过 `contextBridge` 暴露插件所需的受控 `invoke`、事件监听与 `MessagePort` 直连收发。 |
-| `apps/host-app/vite.preload.config.ts` | Preload 单文件打包 | **关键工程设计**：由于两个视图均开启了 `sandbox: true`，沙箱内禁止 `require` 外部模块。通过 `PRELOAD_ENTRY` 分别将 `host-preload.ts` 和 `plugin-preload.ts` 打包为单文件 CJS（内联 `@desktop-platform/shared-protocol`，仅保留 `external: ['electron']`）。 |
+| `apps/host-app/electron.vite.config.ts` | `electron-vite` 三进程配置 | **关键工程设计**：统一构建 `out/main`、`out/preload`（启用 `isolatedEntries: true` + `externalizeDeps: false`，内联 `@desktop-platform/shared-protocol` 生成独立沙箱单文件）与 `out/renderer`，并原生读取 `.env.{development,staging,production}`。 |
 
-### 4. 基座外壳 UI（`apps/host-app/src/renderer/App.vue`）
+### 4. 基座外壳 UI（`apps/host-app/src/renderer/`）
 
-* **左侧栏（`menuGroups` 计算属性）**：过滤已启用的插件，按 `order` 排序渲染 `contributes.menus`；底部固定「插件中心 & 热拔插」入口。
-* **右侧容器（`contentSlotRef` + `ResizeObserver`）**：
-  * 当 `activeMenuKey === 'manager'` 时显示默认首页（已安装插件卡片），同时调用 `setViewVisible(false)` 隐藏原生 `WebContentsView` 防止遮挡。
-  * 点击插件菜单时，调用 `setViewVisible(true)` + `syncBounds()` 将 `contentSlotRef` 的精确矩形坐标同步给 `PluginViewManager`，再调用 `activatePlugin(pluginId, route)`。
-* **首次启动引导（`showOnboarding`）**：未完成引导时展示半透明毛玻璃引导卡，列出检测到的预置插件。
+* **分层结构**：`App.vue`（根布局装配）、`composables/usePluginHost.ts`（封装 `window.hostAPI` 调用、`ResizeObserver` 坐标同步与卸载清理）、`components/{HostSidebar,PluginCard,OnboardingModal}.vue`（侧边栏、插件卡片、首次启动引导）、`styles/main.css`（全局基础样式）。
+* **视图协同**：切回插件中心或展示 Onboarding 时调用 `setViewVisible(false)` 隐藏上层 `WebContentsView`；点击插件菜单时同步 `contentSlotRef` 精确坐标并调用 `activatePlugin(pluginId, route)`。
 
-### 5. 业务独立插件（`plugins` & `scripts/pack-plugin.mjs`）
+### 5. 业务独立插件（`plugins/` & `scripts/pack-plugin.mjs`）
 
 * **`plugins/plugin-analytics`**（`com.acme.analytics`，Vue 3）：
-  * `vite.config.ts` 设置 `base: './'`。
-  * `src/App.vue` 监听 `hashchange` 处理 `#/dashboard` 与 `#/export` 内部路由，调用 `sdk.invoke('dialog.openFile')` 与 `sdk.invoke('host.notify')`。
+  * `src/services/report-export.ts` 编排 `sdk.dialog.saveFile -> sdk.fs.writeFile -> sdk.host.notify` 实现报表 CSV 本地导出闭环。
+  * `src/App.vue` 处理 `#/dashboard` 与 `#/export` 内部路由。
 * **`plugins/plugin-ai-assistant`**（`com.acme.ai-assistant`，React 18）：
-  * `vite.config.ts` 设置 `base: './'`。
-  * `src/App.tsx` 监听 `hashchange` 处理 `#/chat` 与 `#/prompts` 内部路由，调用 `sdk.invoke('clipboard.writeText')`。
+  * `src/App.tsx` 处理 `#/chat` 与 `#/prompts` 内部路由，调用受控剪贴板写入能力。
 * **`scripts/pack-plugin.mjs`**：
-  * 在每个插件 `vite build` 后自动执行：将 `manifest.json` + `dist/` 拷贝至 `dist-plugins/unpacked/<id>/`（供基座开发态加载），并打成 `.zip` 写入 `dist-plugins/zips/<id>-<version>.zip`（供热安装与打包分发）。
+  * 插件自身只需纯净的 `"build": "vite build"`；根目录 `pnpm build:plugins` / `pnpm pack:plugins` 统一扫描 `plugins/` 产物（也支持传参按需单插件归档），输出至 `dist-plugins/unpacked/` 与 `dist-plugins/zips/`，生产构建（`APP_ENV=production`）自动剥离 `.zip` 中的 `devServer` 字段。
 
 ### 6. 自定义安装器（`apps/installer-win` & `apps/installer-mac`）
 
@@ -171,15 +170,23 @@ flowchart TD
 ```bash
 cd /Users/zhang/Desktop/My/desktop-platform
 
-# 1. 全量编译（共享包 + 插件打包 + 基座主进程/Preload/渲染进程）
+# 1. 全量编译（Turborepo 拓扑增量构建 + 自动扫描归档插件）
 pnpm build
 
-# 2. 启动 Electron 基座（预览内置 Vue 3 / React 18 插件与热拔插）
-pnpm start
+# 2. 启动开发热更新模式（electron-vite：主进程热重启 + 基座 Vue HMR）
+pnpm dev
 
-# 3. 单独预览 Windows 安装器前端界面（浏览器模式）
+# 3. 直接启动已构建产物 / 构建测试环境基座包 / 全仓类型检查
+pnpm start
+pnpm build:host:staging
+pnpm typecheck
+
+# 4. 按需归档单个插件（适配多插件场景）
+pnpm pack:plugins -- plugin-analytics
+
+# 5. 单独预览 Windows 安装器前端界面（浏览器模式）
 pnpm --filter @desktop-platform/installer-win dev
 
-# 4. 在 Windows（已装 Rust + MSVC）上打包原生 .exe 安装器
+# 6. 在 Windows（已装 Rust + MSVC）上打包原生 .exe 安装器
 pnpm --filter @desktop-platform/installer-win tauri:build
 ```

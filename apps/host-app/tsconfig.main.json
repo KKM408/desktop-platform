@@ -1,16 +1,18 @@
 {
   "compilerOptions": {
     "composite": true,
-    "tsBuildInfoFile": "dist-electron/tsconfig.main.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "outDir": "node_modules/.tmp/main-types",
+    "tsBuildInfoFile": "node_modules/.tmp/tsconfig.main.tsbuildinfo",
     "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "outDir": "dist-electron",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "rootDir": "src",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "types": ["electron-vite/node", "node"]
   },
   "include": ["src/main/**/*", "src/preload/**/*"]
 }

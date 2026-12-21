@@ -99,7 +99,11 @@ export class PluginViewManager {
       this.hostWindow.contentView.addChildView(view);
       view.setBounds(this.bounds);
       view.setVisible(this.visible);
-      view.webContents.loadURL(`plugin://${pluginId}/${normalizedRoute}`);
+      const devUrl = this.pluginManager.resolveActiveDevServerUrl(pluginId);
+      const targetUrl = devUrl
+        ? `${devUrl.origin}/${normalizedRoute}`
+        : `plugin://${pluginId}/${normalizedRoute}`;
+      view.webContents.loadURL(targetUrl);
 
       this.setupDirectChannel(pluginId, view);
       entry = { view, lastActiveAt: Date.now() };

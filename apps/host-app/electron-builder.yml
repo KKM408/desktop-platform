@@ -4,10 +4,7 @@ directories:
   buildResources: ../../assets/icons
   output: release
 files:
-  - dist/**/*
-  - dist-electron/**/*
-  - "!dist-electron/**/*.d.ts"
-  - "!dist-electron/**/*.tsbuildinfo"
+  - out/**/*
   - package.json
 extraResources:
   - from: ../../dist-plugins/unpacked

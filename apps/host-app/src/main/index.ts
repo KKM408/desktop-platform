@@ -6,6 +6,7 @@
 
 import { app, BaseWindow, WebContentsView } from 'electron';
 import path from 'node:path';
+import { resolveAppEnv } from './env';
 import { PluginManager } from './plugin-manager';
 import { registerPluginSchemePrivileges, setupPluginProtocol } from './protocol';
 import { PluginViewManager } from './view-manager';
@@ -29,11 +30,13 @@ function createMainWindow() {
     ? path.join(process.resourcesPath, 'builtin-plugins')
     : path.resolve(__dirname, '../../../../dist-plugins/unpacked');
 
+  const appEnv = resolveAppEnv(app.isPackaged);
   const pluginManager = new PluginManager(
     app.getVersion() || '1.0.0',
     userPluginsDir,
     builtinPluginsDir,
-    app.getPath('userData')
+    app.getPath('userData'),
+    appEnv
   );
 
   setupPluginProtocol(pluginManager);
@@ -87,10 +90,10 @@ function createMainWindow() {
     getHostView: () => hostView,
   });
 
-  if (process.env.VITE_DEV_SERVER_URL) {
-    hostView.webContents.loadURL(process.env.VITE_DEV_SERVER_URL);
+  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
+    hostView.webContents.loadURL(process.env.ELECTRON_RENDERER_URL);
   } else {
-    hostView.webContents.loadFile(path.join(__dirname, '../../dist/index.html'));
+    hostView.webContents.loadFile(path.join(__dirname, '../renderer/index.html'));
   }
 
   mainWindow.on('closed', () => {

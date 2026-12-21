@@ -8,7 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import semver from 'semver';
-import type { InstalledPluginInfo, PluginManifest } from '@desktop-platform/shared-protocol';
+import type { AppEnv, InstalledPluginInfo, PluginManifest } from '@desktop-platform/shared-protocol';
+import { resolvePluginDevServerUrl } from './env';
 
 interface PersistedState {
   disabledIds: string[];
@@ -27,7 +28,8 @@ export class PluginManager {
     private hostVersion: string,
     private userPluginsDir: string,
     private builtinPluginsDir: string,
-    userDataDir: string
+    userDataDir: string,
+    private appEnv: AppEnv = 'production'
   ) {
     this.stateFilePath = path.join(userDataDir, 'plugin-state.json');
     fs.mkdirSync(this.userPluginsDir, { recursive: true });
@@ -108,6 +110,18 @@ export class PluginManager {
   /** 按插件 ID 查询已安装插件详情；未安装返回 undefined */
   public getInstalled(pluginId: string): InstalledPluginInfo | undefined {
     return this.plugins.get(pluginId);
+  }
+
+  /** 返回当前基座运行环境（development / staging / production） */
+  public getAppEnv(): AppEnv {
+    return this.appEnv;
+  }
+
+  /**
+   * 委托 env.ts 按当前运行环境与插件 manifest.devServer 判定是否启用本地开发服务。
+   */
+  public resolveActiveDevServerUrl(pluginId: string): URL | null {
+    return resolvePluginDevServerUrl(this.plugins.get(pluginId), this.appEnv);
   }
 
   /**

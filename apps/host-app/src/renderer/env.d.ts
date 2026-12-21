@@ -5,6 +5,14 @@
 
 /// <reference types="vite/client" />
 
+interface ImportMetaEnv {
+  readonly VITE_APP_ENV: 'development' | 'staging' | 'production';
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
 declare module '*.vue' {
   const component: import('vue').DefineComponent<Record<string, never>, Record<string, never>, unknown>;
   export default component;

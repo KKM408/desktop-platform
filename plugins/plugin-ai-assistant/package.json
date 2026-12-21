@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node ../../scripts/pack-plugin.mjs"
+    "build": "vite build"
   },
   "dependencies": {
     "@desktop-platform/plugin-sdk": "workspace:*",

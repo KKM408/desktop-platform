@@ -70,7 +70,7 @@ export function setupCapabilityGuard(
       throw new Error('[Security] Unregistered plugin WebContents');
     }
 
-    // 2. Origin 与协议双重校验：防止插件视图跳转到外部 https:// 或其他 plugin:// 页面后冒充原插件身份
+    // 2. Origin 与协议双重校验：生产态强制只认 plugin://<boundPluginId>；开发/测试态可放行本插件配置的本机 devServer Origin
     const senderUrl = event.sender.getURL();
     let parsedUrl: URL;
     try {
@@ -79,12 +79,15 @@ export function setupCapabilityGuard(
       throw new Error('[Security] Invalid plugin sender origin');
     }
 
-    if (parsedUrl.protocol !== 'plugin:') {
-      throw new Error(`[Security] Invalid plugin sender protocol "${parsedUrl.protocol}"`);
-    }
-    if (parsedUrl.hostname !== boundPluginId) {
+    const activeDevUrl = pluginManager.resolveActiveDevServerUrl(boundPluginId);
+    const isPluginOrigin =
+      parsedUrl.protocol === 'plugin:' && parsedUrl.hostname === boundPluginId;
+    const isAllowedDevOrigin =
+      activeDevUrl !== null && parsedUrl.origin === activeDevUrl.origin;
+
+    if (!isPluginOrigin && !isAllowedDevOrigin) {
       throw new Error(
-        `[Security] Plugin identity mismatch: expected "${boundPluginId}", got "${parsedUrl.hostname}"`
+        `[Security] Unauthorized plugin sender origin "${parsedUrl.origin}" for "${boundPluginId}"`
       );
     }
 
