@@ -2,7 +2,7 @@
  * @file 插件构建产物统一扫描与归档脚本
  * @description 扫描 plugins/ 下所有（或命令行按需指定的）插件目录，读取 manifest.json 与 dist/，
  *              统一输出至根目录 dist-plugins/unpacked/<id>/ 与 dist-plugins/zips/<id>-<version>.zip；
- *              当 APP_ENV=production 时自动剥离 .zip 内 manifest.json 的 devServer 调试字段。
+ *              当传入 --prod 或 APP_ENV=production 时自动剥离 .zip 内 manifest.json 的 devServer 调试字段。
  */
 
 import fs from 'node:fs';
@@ -71,8 +71,8 @@ function packSinglePlugin(plugin) {
   fs.cpSync(distDir, path.join(unpackedTarget, 'dist'), { recursive: true });
 
   const zip = new AdmZip();
-  // 生产构建（APP_ENV=production）打正式 .zip 时自动剥离 devServer 调试字段，防止误发带调试配置
-  if (process.env.APP_ENV === 'production' && 'devServer' in manifest) {
+  // 生产构建（--prod 或 APP_ENV=production）打正式 .zip 时自动剥离 devServer 调试字段，防止误发带调试配置
+  if (isProductionPack && 'devServer' in manifest) {
     const { devServer: _removed, ...prodManifest } = manifest;
     zip.addFile(
       'manifest.json',
@@ -88,8 +88,12 @@ function packSinglePlugin(plugin) {
   console.info(`[pack-plugin] Packed ${manifest.id}@${manifest.version} -> ${zipOutput}`);
 }
 
+const rawArgs = process.argv.slice(2).filter((arg) => arg !== '--');
+const isProductionPack =
+  rawArgs.includes('--prod') || process.env.APP_ENV === 'production';
+const requestedTargets = rawArgs.filter((arg) => arg !== '--prod');
+
 const allPlugins = discoverPlugins();
-const requestedTargets = process.argv.slice(2).filter((arg) => arg !== '--');
 
 let targets = allPlugins;
 if (requestedTargets.length > 0) {
