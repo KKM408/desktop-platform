@@ -152,16 +152,37 @@ flowchart TD
 * **`plugins/plugin-ai-assistant`**（`com.acme.ai-assistant`，React 18）：
   * `src/App.tsx` 处理 `#/chat` 与 `#/prompts` 内部路由，调用受控剪贴板写入能力。
 * **`scripts/pack-plugin.mjs`**：
-  * 插件自身只需纯净的 `"build": "vite build"`；根目录 `pnpm build:plugins` / `pnpm pack:plugins` 统一扫描 `plugins/` 产物（也支持传参按需单插件归档），输出至 `dist-plugins/unpacked/` 与 `dist-plugins/zips/`，生产构建（`APP_ENV=production`）自动剥离 `.zip` 中的 `devServer` 字段。
+  * 插件自身只需纯净的 `"build": "vite build"`；根目录 `pnpm build:plugins`（或按需直接运行 `node scripts/pack-plugin.mjs <name>`）统一扫描 `plugins/` 产物，输出至 `dist-plugins/unpacked/` 与 `dist-plugins/zips/`，生产构建（`APP_ENV=production`）自动剥离 `.zip` 中的 `devServer` 字段。
 
-### 6. 自定义安装器（`apps/installer-win` & `apps/installer-mac`）
+### 6. 自定义安装器与基座的完整衔接关系（`apps/installer-win` ↔ `apps/host-app`）
 
-* **Windows 安装器（`apps/installer-win`）**：
-  * `src-tauri/tauri.conf.json`：配置 `700x480` 无边框透明居中窗口（`decorations: false`, `transparent: true`）。
-  * `src/App.vue`：实现 4 步状态机（`welcome` 预置插件勾选 & 路径配置 → `installing` 实时进度条 → `done` 启动应用 / `error` 回滚提示），兼容 Tauri 环境与浏览器预览模拟。
-  * `src-tauri/src/main.rs`：实现 `check_environment`、`run_install`（内置 `RollbackGuard` RAII 守卫，失败自动逆序删除已创建目录）、`winreg` 写入卸载注册表、`launch_installed_app`；`src-tauri/build.rs` 调用 `tauri_build::build()`。
+安装器与基座是**「独立安装外壳（Bootstrapper）」与「被部署载荷（Payload）」**的关系：安装期间由轻量 Tauri 安装器释放 Electron 主程序与所选插件，安装结束后交棒拉起 `PluginPlatform.exe` 并自我退出；日常运行时基座与 Tauri 零耦合。
+
+```mermaid
+flowchart LR
+    DIST["pnpm dist:win<br/>apps/host-app/release/win-unpacked/"] --> STAGE["scripts/prepare-win-payload.mjs"]
+    ZIPS["dist-plugins/zips/*.zip"] --> STAGE
+    STAGE --> PAYLOAD["apps/installer-win/src-tauri/payload/<br/>host-app.zip + plugins/*.zip"]
+    PAYLOAD --> TAURI["Tauri 单文件安装器 (PluginPlatform-Setup.exe)<br/>build.rs + include_bytes! 编译期内嵌，--no-bundle 无套娃"]
+    TAURI -- "1. extract_zip_bytes(EMBEDDED_HOST_ZIP)" --> TARGET["<installDir>/PluginPlatform.exe"]
+    TAURI -- "2. 仅解压所选 EMBEDDED_PLUGINS" --> BUILTIN["<installDir>/resources/builtin-plugins/<id>/"]
+    TAURI -- "3. Command::new(PluginPlatform.exe).spawn()" --> HOST["Electron 基座首次启动<br/>扫描 process.resourcesPath/builtin-plugins"]
+    BUILTIN -. "路径 100% 对齐" .-> HOST
+```
+
+* **Windows 安装器（`apps/installer-win`）逐文件职责**：
+  * `src-tauri/tauri.conf.json`：配置 `780×500` 无边框透明居中窗口（`decorations: false`, `transparent: true`）与跨端图标，配合 `tauri build --no-bundle` 产出无外层 NSIS/MSI 套娃的单文件安装器。
+  * `src-tauri/build.rs`：扫描 `src-tauri/payload/host-app.zip` 与 `plugins/*.zip`，在 `OUT_DIR` 自动生成 `embedded_payload.rs`，通过 `include_bytes!` 编译期将载荷直接编入单文件 `.exe`（`release` 构建缺载荷直接失败拦截，`debug` 允许空载荷开发 UI）。
+  * `src/`（精密双栏 Vue 3 向导）：`styles/tokens.css`（设计 Token）、`composables/useInstaller.ts`（4 阶段状态机 + Tauri `invoke`/`listen`/`getCurrentWindow` 桥接 + 浏览器模拟）、`components/{TitleBar,BrandRail,WelcomeStep,InstallingStep,ResultStep,LicenseModal}.vue`。
+  * `src-tauri/src/main.rs`：
+    * `validate_install_dir` / `validate_plugin_id`：拦截空路径、磁盘根目录与非法插件 ID，并在落盘前预检所有勾选插件是否已内嵌。
+    * `extract_zip_bytes`：基于 `io::Cursor<&[u8]>` + `zip::ZipArchive` + `entry.enclosed_name()` 直接从二进制只读段内存安全解压（无临时文件、防 Zip Slip），释放 `EMBEDDED_HOST_ZIP` 至 `<installDir>`，并按 `selected_plugins` 释放插件至 `<installDir>/resources/builtin-plugins/<plugin_id>/`。
+    * `RollbackGuard`：RAII 事务守卫，仅追踪本次安装新建的目录，中途失败自动逆序清理且绝不误删用户已有目录。
+    * `winreg` + `mslnk`：写入 `HKCU\...\Uninstall\PluginPlatform` 卸载注册表项与桌面 `PluginPlatform.lnk` 快捷方式。
+    * `launch_installed_app`：通过 `Command::new("<installDir>\\PluginPlatform.exe").spawn()` 交棒拉起 Electron 基座。
+  * `scripts/prepare-win-payload.mjs` & `.github/workflows/release.yml`：负责把 `win-unpacked/` 压缩为 `host-app.zip` 并按 `<pluginId>.zip` 归集插件包，云端 `windows-latest` 自动完成 `dist:win -> prepare-win-payload -> tauri:build (--no-bundle)` 并产出唯一单文件 `PluginPlatform-Setup.exe`。
 * **macOS 定制打包（`apps/installer-mac` & `apps/host-app/electron-builder.yml`）**：
-  * `build-dmg.sh` 与 `electron-builder.yml` 配置定制窗口尺寸、图标坐标与 `/Applications` 拖拽链接；首次启动由基座内 `App.vue` Onboarding 引导层承接插件初始化体验。
+  * `electron-builder.yml` 仅在 `mac:` 下将全量 `dist-plugins/unpacked` 打入 `builtin-plugins`（Windows 侧留空交给 Tauri 安装器按勾选释放）；结合 `assets/dmg/dmg-background{@2x}.png` 与 `pnpm dist:mac` 生成定制背景 `.dmg`；首次启动由基座内 `OnboardingModal.vue` 承接引导体验。
 
 ---
 
@@ -176,17 +197,22 @@ pnpm build
 # 2. 启动开发热更新模式（electron-vite：主进程热重启 + 基座 Vue HMR）
 pnpm dev
 
-# 3. 直接启动已构建产物 / 构建测试环境基座包 / 全仓类型检查
-pnpm start
-pnpm build:host:staging
+# 3. 直接预览已构建产物 / 构建测试环境基座包 / 全仓类型检查
+pnpm preview
+pnpm build:staging
 pnpm typecheck
 
-# 4. 按需归档单个插件（适配多插件场景）
-pnpm pack:plugins -- plugin-analytics
+# 4. 打包桌面可安装产物（macOS DMG / Windows 主程序目录）
+pnpm dist:mac
+pnpm dist:mac:staging
+pnpm dist:win
 
-# 5. 单独预览 Windows 安装器前端界面（浏览器模式）
+# 5. 按需归档单个插件（适配多插件场景）
+node scripts/pack-plugin.mjs plugin-analytics
+
+# 6. 单独预览 Windows 安装器前端界面（浏览器模式，支持正常/失败回滚模拟）
 pnpm --filter @desktop-platform/installer-win dev
 
-# 6. 在 Windows（已装 Rust + MSVC）上打包原生 .exe 安装器
-pnpm --filter @desktop-platform/installer-win tauri:build
+# 7. 在 Windows（已装 Rust + MSVC）上打包完整 Tauri 自定义安装器 .exe
+pnpm dist:win && node scripts/prepare-win-payload.mjs && pnpm --filter @desktop-platform/installer-win tauri:build
 ```

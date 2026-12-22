@@ -1,0 +1,74 @@
+name: Release Desktop Installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build macOS DMG
+        run: pnpm dist:mac
+
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PluginPlatform-macOS
+          path: apps/host-app/release/*.dmg
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Electron Windows payload (win-unpacked)
+        run: pnpm dist:win
+
+      - name: Stage host-app and plugin zip payloads for Tauri installer
+        run: node scripts/prepare-win-payload.mjs
+
+      - name: Build Tauri standalone Windows Setup executable
+        run: pnpm --filter @desktop-platform/installer-win tauri:build
+
+      - name: Rename standalone installer executable
+        run: Copy-Item -Path "apps/installer-win/src-tauri/target/release/installer-win.exe" -Destination "apps/installer-win/src-tauri/target/release/PluginPlatform-Setup.exe"
+
+      - name: Upload Windows standalone Setup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PluginPlatform-Windows-Setup
+          path: apps/installer-win/src-tauri/target/release/PluginPlatform-Setup.exe

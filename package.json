@@ -5,14 +5,13 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "turbo run build --filter='./packages/*' && pnpm --filter @desktop-platform/host-app dev",
-    "start": "pnpm --filter @desktop-platform/host-app start",
+    "preview": "pnpm --filter @desktop-platform/host-app start",
     "build": "turbo run build --filter='./packages/*' --filter='./plugins/*' --filter=@desktop-platform/host-app && node scripts/pack-plugin.mjs",
-    "build:packages": "turbo run build --filter='./packages/*'",
+    "build:staging": "turbo run build:staging --filter=@desktop-platform/host-app",
     "build:plugins": "turbo run build --filter='./plugins/*' && node scripts/pack-plugin.mjs",
-    "pack:plugins": "node scripts/pack-plugin.mjs",
-    "build:host": "turbo run build --filter=@desktop-platform/host-app",
-    "build:host:staging": "turbo run build:staging --filter=@desktop-platform/host-app",
-    "build:installer": "turbo run build --filter=@desktop-platform/installer-win",
+    "dist:mac": "APP_ENV=production pnpm build && pnpm --filter @desktop-platform/host-app dist:mac",
+    "dist:mac:staging": "pnpm build:plugins && pnpm build:staging && pnpm --filter @desktop-platform/host-app dist:mac",
+    "dist:win": "APP_ENV=production pnpm build && pnpm --filter @desktop-platform/host-app dist:win",
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {

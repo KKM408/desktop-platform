@@ -16,6 +16,8 @@ dist-plugins/
 # Rust / Tauri (apps/installer-win)
 apps/installer-win/src-tauri/target/
 apps/installer-win/src-tauri/gen/
+apps/installer-win/src-tauri/payload/*.zip
+apps/installer-win/src-tauri/payload/plugins/
 
 # Logs & temp
 *.log

@@ -43,35 +43,114 @@ desktop-platform/
 
 ---
 
-## 快速开始
+## 命令说明速查
+
+根目录 [package.json](./package.json) 精简保留 **6 条核心命令**（由 `Turborepo` 自动按依赖拓扑并行编排与增量缓存，未改动模块毫秒跳过）：
+
+| 命令 | 加载环境 | 实际作用 | 适用场景 |
+| :--- | :--- | :--- | :--- |
+| `pnpm dev` | `.env.development` | 增量构建 `packages/*`，随后启动 `electron-vite dev` 打开基座窗口（主进程热重启 + 基座 Vue HMR） | 日常开发基座或联调本地插件 |
+| `pnpm preview` | 沿用上次构建产物 | 不编译、不起 Vite，直接用 Electron 启动 `apps/host-app/out/` 中的已构建成品 | 本地验收 `build` 或 `build:staging` 后的打包成品 |
+| `pnpm build` | `.env.production` | 全仓并行增量构建 `packages/*` + `plugins/*` + 生产版 `host-app`，并自动扫描归档全部插件到 `dist-plugins/` | 首次拉取项目初始化、正式发版前全量构建 |
+| `pnpm build:staging` | `.env.staging` | 构建**测试环境**基座产物（固化 `MAIN_VITE_APP_ENV=staging`，允许按插件 `manifest.devServer` 调试） | 打测试环境安装包，供插件团队在已安装客户端中热调试 |
+| `pnpm build:plugins` | — | 编译 `plugins/*` 全部插件，并由 `scripts/pack-plugin.mjs` 统一归档至 `dist-plugins/{unpacked,zips}/` | 修改插件代码后刷新全部内置插件产物 |
+| `pnpm dist:mac` | `.env.production` | 全量生产构建并调用 `electron-builder --mac` 生成 macOS `.app` 与定制背景 `.dmg` 安装包（输出至 `apps/host-app/release/`） | 打正式版 macOS 可安装客户端 |
+| `pnpm dist:mac:staging` | `.env.staging` | 构建测试版基座与插件并打 macOS 测试 `.dmg`（允许在已安装客户端中按插件 `manifest.devServer` 调试） | 打测试版 macOS 客户端发给插件开发者联调 |
+| `pnpm dist:win` | `.env.production` | 全量生产构建并调用 `electron-builder --win` 生成 `win-unpacked/` 目录（供 Tauri 安装器封装为 `.exe`） | 打 Windows 主程序目录 |
+| `pnpm typecheck` | — | 运行全仓 TypeScript 静态类型检查（含基座主进程与渲染进程） | 提交代码前做全量类型校验 |
+
+> 如需单独归档某一个插件（跳过编译），可直接运行：`node scripts/pack-plugin.mjs plugin-analytics`。
+
+---
+
+## 快速开始与各场景运行指南
 
 ### 环境要求
-* Node.js >= 20
-* pnpm >= 9
-* （仅构建 Windows 安装器需要）Rust 工具链 + MSVC Build Tools
+* Node.js >= 20（推荐使用 Node 22 LTS；Node 26 下若遇到 Electron 二进制解压异常请检查缓存解压）
+* pnpm >= 10
+* （仅构建 Windows `.exe` 安装器需要）Rust 工具链 + MSVC Build Tools
 
-### 安装依赖与全量构建
+### 1. 首次运行（克隆仓库后必做）
+由于 `dist-plugins/` 属于构建产物未提交进 Git，**全新环境首次运行前请先执行一次全量构建**，确保内置插件已生成到 `dist-plugins/unpacked/` 与 `dist-plugins/zips/`：
+
 ```bash
+# 1) 安装全仓依赖
 pnpm install
-pnpm build              # Turborepo 并行增量构建全仓并自动扫描归档插件
-pnpm build:host:staging # 构建测试环境基座包（允许 manifest.devServer 调试）
-pnpm typecheck          # 全仓 TypeScript 类型检查
-```
 
-### 本地开发与启动 Electron 基座
-```bash
-# 热更新开发模式（electron-vite：主进程热重启 + 基座 Vue HMR）
+# 2) 全量构建共享包、插件产物与基座（首次生成 dist-plugins/）
+pnpm build
+
+# 3) 启动热更新开发模式（或执行 pnpm preview 直接运行成品）
 pnpm dev
-
-# 直接启动已构建产物（验收 production / staging 构建结果）
-pnpm start
 ```
-> 若当前终端存在 `ELECTRON_RUN_AS_NODE=1` 环境变量，请使用：
-> `env -u ELECTRON_RUN_AS_NODE pnpm start`
+> 若当前终端存在 `ELECTRON_RUN_AS_NODE=1` 环境变量，请使用 `env -u ELECTRON_RUN_AS_NODE pnpm preview`。
 
 启动后：
 1. 点击左侧边栏的 **「智能对话」「提示词库」「数据看板」「报表导出」** 即可按需拉起对应的 React 18 / Vue 3 插件视图。
 2. 点击右上角 **「+ 导入 .zip 插件」**，可选择 `dist-plugins/zips/` 下的 `.zip` 包测试热安装。
+
+---
+
+### 2. 开发环境运行与单插件热调试（`development`）
+
+* **场景 A：仅开发基座（`apps/host-app`）**
+  ```bash
+  pnpm dev
+  ```
+  * 基座主进程（`src/main/`）改代码自动热重启 Electron；基座 Vue UI（`src/renderer/`）实时 HMR。
+  * 所有插件默认按需读取 `dist-plugins/unpacked/` 静态产物，不启动额外插件进程。
+
+* **场景 B：在基座内热调试指定插件（真 HMR + 真实宿主 `dialog/fs/notify` 能力）**
+  1. 在新终端启动目标插件的开发服务（按需只起你正在改的那 1~2 个插件）：
+     ```bash
+     pnpm --filter @desktop-platform/plugin-analytics exec vite --port 5174
+     ```
+  2. 在该插件的 `manifest.json`（位于 `dist-plugins/unpacked/com.acme.analytics/manifest.json`，或改 `plugins/plugin-analytics/manifest.json` 后执行 `node scripts/pack-plugin.mjs plugin-analytics` 同步）中添加：
+     ```json
+     "devServer": {
+       "enabled": true,
+       "url": "http://localhost:5174"
+     }
+     ```
+     > 安全限制：`devServer.url` 仅允许 `http(s)://localhost:<port>` 或 `http(s)://127.0.0.1:<port>`，外网地址会被自动忽略。
+  3. 执行 `pnpm dev`，点击左侧「数据看板 / 报表导出」即可直连 `http://localhost:5174` 进行毫秒级 HMR 联调。
+
+* **场景 C：脱离 Electron 在普通浏览器独立开发插件**
+  ```bash
+  pnpm --filter @desktop-platform/plugin-analytics dev
+  ```
+  `@desktop-platform/plugin-sdk` 会自动降级为 `BrowserMockBridge`（报表导出自动触发浏览器文件下载）。
+
+---
+
+### 3. 打包后运行与测试 / 生产环境调试（`staging` vs `production`）
+
+基座通过 `apps/host-app/.env.{development,staging,production}` 区分三套环境，编译期静态注入至主进程 [env.ts](./apps/host-app/src/main/env.ts)：
+
+| 环境 | 对应配置文件 | 触发命令 | 是否允许 `manifest.devServer` |
+| :--- | :--- | :--- | :--- |
+| 本地开发 | `apps/host-app/.env.development` | `pnpm dev` | ✅ 允许（仅 `localhost` / `127.0.0.1`） |
+| 测试打包 | `apps/host-app/.env.staging` | `pnpm build:staging` | ✅ 允许（供已安装测试客户端按需调试单插件） |
+| 正式生产 | `apps/host-app/.env.production` | `pnpm build` | ❌ **强制禁止**（忽略所有 `devServer`，锁定 `plugin://` 静态产物） |
+
+* **测试打包环境调试（`staging`）**：
+  ```bash
+  # 构建测试环境基座（不走 Vite Dev Server，但保留 manifest.devServer 调试能力）
+  pnpm build:staging
+
+  # 启动已构建的测试基座产物进行验收/插件联调
+  pnpm preview
+  ```
+  > 正式打成测试客户端（`.app` / `.exe`）分发给插件团队后，插件开发者无需拉取基座源码，直接修改本机已安装插件目录中的 `manifest.json`（开启 `devServer` 指向本地 Vite 端口）即可在测试客户端内热调试单个插件。
+
+* **正式生产环境验收（`production`）**：
+  ```bash
+  # 正式构建（插件打包传入 APP_ENV=production 时，.zip 内 manifest.json 自动剥离 devServer 字段）
+  APP_ENV=production pnpm build
+
+  # 启动正式构建产物验收（强制加载 plugin:// 静态资源，不存在任何调试入口）
+  pnpm preview
+  ```
 
 ---
 
@@ -82,12 +161,19 @@ pnpm start
 # 仅预览安装器前端界面（支持任意系统浏览器模式预览）
 pnpm --filter @desktop-platform/installer-win dev
 
-# 打包原生 .exe 安装器（需 Windows + Rust）
-pnpm --filter @desktop-platform/installer-win tauri:build
+# 打包单文件自定义 Setup.exe（需 Windows + Rust；--no-bundle 无外层套娃）
+pnpm dist:win && node scripts/prepare-win-payload.mjs && pnpm --filter @desktop-platform/installer-win tauri:build
 ```
 
-### macOS 定制 DMG
-参考 [apps/installer-mac/README.md](./apps/installer-mac/README.md) 与 [apps/installer-mac/build-dmg.sh](./apps/installer-mac/build-dmg.sh)。
+### macOS 定制 DMG 安装包
+```bash
+# 一键生成正式版 macOS .app 与定制背景 .dmg（输出在 apps/host-app/release/）
+pnpm dist:mac
+
+# 一键生成测试版 macOS .dmg（支持已安装客户端按 manifest.devServer 调试单插件）
+pnpm dist:mac:staging
+```
+> 若需手动二次微调 DMG 布局，也可参考 [apps/installer-mac/README.md](./apps/installer-mac/README.md) 与 [apps/installer-mac/build-dmg.sh](./apps/installer-mac/build-dmg.sh)。
 
 ---
 
