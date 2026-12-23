@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { computePluginSourceHash } from './plugin-hash.mjs';
 
 const require = createRequire(import.meta.url);
 const AdmZip = require('adm-zip');
@@ -69,6 +70,11 @@ function packSinglePlugin(plugin) {
 
   fs.copyFileSync(manifestPath, path.join(unpackedTarget, 'manifest.json'));
   fs.cpSync(distDir, path.join(unpackedTarget, 'dist'), { recursive: true });
+  fs.writeFileSync(
+    path.join(unpackedTarget, '.source-hash'),
+    `${computePluginSourceHash(pluginDir, workspaceRoot)}\n`,
+    'utf-8'
+  );
 
   const zip = new AdmZip();
   // 生产构建（--prod 或 APP_ENV=production）打正式 .zip 时自动剥离 devServer 调试字段，防止误发带调试配置

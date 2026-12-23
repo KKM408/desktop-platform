@@ -9,7 +9,7 @@
   },
   "scripts": {
     "postinstall": "node scripts/ensure-electron.mjs",
-    "dev": "turbo run build --filter=\"./packages/*\" && pnpm --filter @desktop-platform/host-app dev",
+    "dev": "turbo run build --filter=\"./packages/*\" && node scripts/ensure-dev-plugins.mjs && pnpm --filter @desktop-platform/host-app dev",
     "preview": "pnpm --filter @desktop-platform/host-app start",
     "compile": "turbo run build --filter=\"./packages/*\" --filter=\"./plugins/*\" --filter=@desktop-platform/host-app",
     "build": "pnpm compile && node scripts/pack-plugin.mjs",

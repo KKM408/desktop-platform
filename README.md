@@ -40,8 +40,10 @@ desktop-platform/
 └── scripts/
     ├── clean.mjs                   # 全仓构建产物一键清理脚本
     ├── dist-win.mjs                # Windows 单文件自定义安装器一键编排脚本
+    ├── ensure-dev-plugins.mjs      # 开发态插件源码哈希比对与按需增量补齐守卫
     ├── ensure-electron.mjs         # Electron 受控镜像下载与系统原生解压脚本（替代黑盒 postinstall）
     ├── pack-plugin.mjs             # 插件构建产物统一扫描与按需归档脚本
+    ├── plugin-hash.mjs             # 插件源码与上游 SDK 内容哈希计算模块
     └── prepare-win-payload.mjs     # Windows Tauri 单文件安装器载荷归集脚本
 ```
 
@@ -53,7 +55,7 @@ desktop-platform/
 
 | 命令 | 加载环境 | 实际作用 | 适用场景 |
 | :--- | :--- | :--- | :--- |
-| `pnpm dev` | `.env.development` | 增量构建 `packages/*`，随后启动 `electron-vite dev` 打开基座窗口（主进程热重启 + 基座 Vue HMR） | 日常开发基座或联调本地插件 |
+| `pnpm dev` | `.env.development` | 增量构建 `packages/*` 并按内容哈希自动补齐缺失或过期的内置插件，随后启动 `electron-vite dev` 打开基座窗口 | 首次启动、日常开发基座或联调本地插件 |
 | `pnpm preview` | 沿用上次构建产物 | 不编译、不起 Vite，直接用 Electron 启动 `apps/host-app/out/` 中的已构建成品 | 本地验收 `build` 或 `build:staging` 后的打包成品 |
 | `pnpm build` | `.env.production` | 全仓并行增量构建 `packages/*` + `plugins/*` + 生产版 `host-app`，并自动扫描归档全部插件到 `dist-plugins/` | 首次拉取项目初始化、正式发版前全量构建 |
 | `pnpm build:staging` | `.env.staging` | 构建**测试环境**基座产物（固化 `MAIN_VITE_APP_ENV=staging`，允许按插件 `manifest.devServer` 调试） | 打测试环境安装包，供插件团队在已安装客户端中热调试 |
@@ -76,17 +78,14 @@ desktop-platform/
 * pnpm >= 10（`pnpm install` 已禁用 Electron 黑盒 `postinstall`，改由 [ensure-electron.mjs](./scripts/ensure-electron.mjs) 自动走国内高速镜像 + 缓存复用 + 系统原生解压；纯前端场景可通过 `ELECTRON_SKIP_BINARY_DOWNLOAD=1` 跳过）
 * （仅构建 Windows `.exe` 安装器需要）Rust 工具链 + MSVC Build Tools
 
-### 1. 首次运行（克隆仓库后必做）
-由于 `dist-plugins/` 属于构建产物未提交进 Git，**全新环境首次运行前请先执行一次全量构建**，确保内置插件已生成到 `dist-plugins/unpacked/` 与 `dist-plugins/zips/`：
+### 1. 首次运行（克隆仓库后一步启动）
+`pnpm dev` 已内置 [ensure-dev-plugins.mjs](./scripts/ensure-dev-plugins.mjs) 源码哈希守卫：首次启动（或 `pnpm clean` / `git pull` 插件更新后）会自动增量补齐缺失或过期的内置插件；日常无改动时毫秒级跳过，直接拉起基座：
 
 ```bash
-# 1) 安装全仓依赖
+# 1) 安装全仓依赖（自动触发 ensure-electron.mjs 走国内镜像完成 Electron 就绪）
 pnpm install
 
-# 2) 全量构建共享包、插件产物与基座（首次生成 dist-plugins/）
-pnpm build
-
-# 3) 启动热更新开发模式（或执行 pnpm preview 直接运行成品）
+# 2) 直接启动开发模式（自动增量补齐内置插件并打开基座）
 pnpm dev
 ```
 > 若当前终端存在 `ELECTRON_RUN_AS_NODE=1` 环境变量，请使用 `env -u ELECTRON_RUN_AS_NODE pnpm preview`。
