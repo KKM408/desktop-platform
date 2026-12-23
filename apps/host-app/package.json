@@ -1,5 +1,6 @@
 {
   "name": "@desktop-platform/host-app",
+  "productName": "PluginPlatform",
   "version": "1.0.0",
   "description": "Electron micro-kernel host application for hot-pluggable desktop plugins",
   "author": "desktop-platform",
