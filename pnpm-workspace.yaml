@@ -5,6 +5,6 @@ packages:
   - "plugins/*"
 
 allowBuilds:
-  electron: true
+  electron: false
   electron-winstaller: false
   esbuild: true

@@ -38,7 +38,9 @@ desktop-platform/
 │   ├── unpacked/                   # 解压版插件（开发态基座自动加载）
 │   └── zips/                       # 标准 .zip 插件包（热安装/分发）
 └── scripts/
-    └── pack-plugin.mjs             # 插件构建产物统一扫描与按需归档脚本
+    ├── ensure-electron.mjs         # Electron 受控镜像下载与系统原生解压脚本（替代黑盒 postinstall）
+    ├── pack-plugin.mjs             # 插件构建产物统一扫描与按需归档脚本
+    └── prepare-win-payload.mjs     # Windows Tauri 单文件安装器载荷归集脚本
 ```
 
 ---
@@ -66,8 +68,8 @@ desktop-platform/
 ## 快速开始与各场景运行指南
 
 ### 环境要求
-* Node.js >= 20（推荐使用 Node 22 LTS；Node 26 下若遇到 Electron 二进制解压异常请检查缓存解压）
-* pnpm >= 10
+* Node.js >= 20（推荐使用根目录 [.nvmrc](./.nvmrc) 锁定的 **Node 22 LTS**）
+* pnpm >= 10（`pnpm install` 已禁用 Electron 黑盒 `postinstall`，改由 [ensure-electron.mjs](./scripts/ensure-electron.mjs) 自动走国内高速镜像 + 缓存复用 + 系统原生解压；纯前端场景可通过 `ELECTRON_SKIP_BINARY_DOWNLOAD=1` 跳过）
 * （仅构建 Windows `.exe` 安装器需要）Rust 工具链 + MSVC Build Tools
 
 ### 1. 首次运行（克隆仓库后必做）

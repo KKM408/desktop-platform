@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "packageManager": "pnpm@12.3.4",
   "scripts": {
+    "postinstall": "node scripts/ensure-electron.mjs",
     "dev": "turbo run build --filter=\"./packages/*\" && pnpm --filter @desktop-platform/host-app dev",
     "preview": "pnpm --filter @desktop-platform/host-app start",
     "build": "turbo run build --filter=\"./packages/*\" --filter=\"./plugins/*\" --filter=@desktop-platform/host-app && node scripts/pack-plugin.mjs",

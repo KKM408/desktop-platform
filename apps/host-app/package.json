@@ -5,6 +5,10 @@
   "author": "desktop-platform",
   "private": true,
   "main": "out/main/index.js",
+  "config": {
+    "electron_mirror": "https://npmmirror.com/mirrors/electron/",
+    "electron_builder_binaries_mirror": "https://npmmirror.com/mirrors/electron-builder-binaries/"
+  },
   "scripts": {
     "dev": "electron-vite dev --mode development",
     "start": "electron .",
