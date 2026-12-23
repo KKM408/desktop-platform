@@ -1,0 +1,23 @@
+{
+  "id": "com.acme.notes",
+  "name": "Markdown 笔记 (CM6)",
+  "version": "1.0.0",
+  "description": "基于 CodeMirror 6 + Lezer 的 Obsidian 风格实时预览 Markdown 编辑器插件",
+  "engines": {
+    "host": ">=1.0.0"
+  },
+  "framework": "vue3",
+  "entry": "dist/index.html",
+  "contributes": {
+    "menus": [
+      { "id": "notes-editor", "title": "笔记工作台", "route": "#/editor", "order": 1 }
+    ]
+  },
+  "permissions": [
+    "dialog:openFile",
+    "dialog:saveFile",
+    "fs:read:workspace",
+    "fs:write:workspace",
+    "host:notification"
+  ]
+}

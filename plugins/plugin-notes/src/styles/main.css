@@ -1,0 +1,21 @@
+/**
+ * @file Markdown 笔记插件基础全局样式
+ * @description 重置文档边距并设定与宿主一致的深石板背景色与滚动条风格。
+ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1120;
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+}

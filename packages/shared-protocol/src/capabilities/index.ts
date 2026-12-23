@@ -10,7 +10,12 @@ import type {
   SaveFilePayload,
   SaveFileResult,
 } from './dialog.js';
-import type { WriteFilePayload, WriteFileResult } from './fs.js';
+import type {
+  ReadFilePayload,
+  ReadFileResult,
+  WriteFilePayload,
+  WriteFileResult,
+} from './fs.js';
 import type { NotifyPayload, OkResult } from './host.js';
 
 export interface PluginCapabilityMap {
@@ -29,6 +34,10 @@ export interface PluginCapabilityMap {
   'dialog.saveFile': {
     payload: SaveFilePayload | undefined;
     result: SaveFileResult;
+  };
+  'fs.readFile': {
+    payload: ReadFilePayload;
+    result: ReadFileResult;
   };
   'fs.writeFile': {
     payload: WriteFilePayload;

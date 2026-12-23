@@ -12,6 +12,8 @@ import type {
   OpenFilePayload,
   OpenFileResult,
   PluginCapability,
+  ReadFilePayload,
+  ReadFileResult,
   SaveFilePayload,
   SaveFileResult,
   WriteFilePayload,
@@ -30,6 +32,7 @@ export interface HostBridgeSDK extends RawHostBridge {
     saveFile: (payload?: SaveFilePayload) => Promise<SaveFileResult>;
   };
   readonly fs: {
+    readFile: (payload: ReadFilePayload) => Promise<ReadFileResult>;
     writeFile: (payload: WriteFilePayload) => Promise<WriteFileResult>;
   };
   readonly clipboard: {
@@ -79,6 +82,7 @@ function createSDK(raw: RawHostBridge): HostBridgeSDK {
       saveFile: (payload?: SaveFilePayload) => raw.invoke('dialog.saveFile', payload),
     },
     fs: {
+      readFile: (payload: ReadFilePayload) => raw.invoke('fs.readFile', payload),
       writeFile: (payload: WriteFilePayload) => raw.invoke('fs.writeFile', payload),
     },
     clipboard: {

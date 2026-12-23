@@ -1,7 +1,7 @@
 /**
  * @file 对话框能力处理器（dialog.*）
  * @description 实现受控的打开文件弹窗（dialog.openFile）与保存文件弹窗（dialog.saveFile），
- *              用户确认保存路径后自动向 AuthorizedWritePathStore 授予该路径的一次性写入许可。
+ *              用户确认路径后自动向授权表授予该文件在当前会话内的受控读写许可。
  */
 
 import { dialog } from 'electron';
@@ -18,8 +18,14 @@ export function createDialogCapabilities(pathGrantStore: AuthorizedWritePathStor
   return {
     'dialog.openFile': {
       permission: 'dialog:openFile',
-      handler: async (_ctx, payload) => {
+      handler: async (ctx, payload) => {
         const res = await dialog.showOpenDialog(payload ?? {});
+        if (!res.canceled) {
+          for (const selectedPath of res.filePaths) {
+            pathGrantStore.grantRead(ctx.plugin.manifest.id, selectedPath);
+            pathGrantStore.grant(ctx.plugin.manifest.id, selectedPath);
+          }
+        }
         return {
           canceled: res.canceled,
           filePaths: res.filePaths,
@@ -32,6 +38,7 @@ export function createDialogCapabilities(pathGrantStore: AuthorizedWritePathStor
         const res = await dialog.showSaveDialog(payload ?? {});
         if (!res.canceled && res.filePath) {
           pathGrantStore.grant(ctx.plugin.manifest.id, res.filePath);
+          pathGrantStore.grantRead(ctx.plugin.manifest.id, res.filePath);
         }
         return {
           canceled: res.canceled,
