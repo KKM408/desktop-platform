@@ -17,13 +17,15 @@ import {
   lineNumbers,
 } from '@codemirror/view';
 import { GFM } from '@lezer/markdown';
+import type { ResolvedTheme } from '@desktop-platform/theme';
 import { livePreviewExtension } from '@/editor/live-preview';
-import { obsidianEditorTheme } from '@/editor/theme';
+import { getCodeMirrorThemeExtension } from '@/editor/theme';
 import { EditorMode } from '@/types';
 
 const props = defineProps<{
   modelValue: string;
   mode: EditorMode;
+  resolvedTheme: ResolvedTheme;
   documentVersion: number;
 }>();
 
@@ -37,6 +39,7 @@ const hostRef = ref<HTMLDivElement | null>(null);
 let editorView: EditorView | null = null;
 const modeCompartment = new Compartment();
 const gutterCompartment = new Compartment();
+const themeCompartment = new Compartment();
 
 function buildModeExtension(mode: EditorMode) {
   return mode === EditorMode.LIVE_PREVIEW ? livePreviewExtension : [];
@@ -80,7 +83,7 @@ onMounted(() => {
         codeLanguages: languages,
         extensions: [GFM],
       }),
-      obsidianEditorTheme,
+      themeCompartment.of(getCodeMirrorThemeExtension(props.resolvedTheme)),
       modeCompartment.of(buildModeExtension(props.mode)),
       gutterCompartment.of(buildGutterExtension(props.mode)),
       EditorView.updateListener.of((update) => {
@@ -113,6 +116,18 @@ watch(
         modeCompartment.reconfigure(buildModeExtension(nextMode)),
         gutterCompartment.reconfigure(buildGutterExtension(nextMode)),
       ],
+    });
+  }
+);
+
+watch(
+  () => props.resolvedTheme,
+  (nextTheme) => {
+    if (!editorView) {
+      return;
+    }
+    editorView.dispatch({
+      effects: themeCompartment.reconfigure(getCodeMirrorThemeExtension(nextTheme)),
     });
   }
 );

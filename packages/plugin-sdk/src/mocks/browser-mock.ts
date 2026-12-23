@@ -13,6 +13,7 @@ import type {
   SaveFilePayload,
   WriteFilePayload,
 } from '@desktop-platform/shared-protocol';
+import { createThemeSnapshot } from '@desktop-platform/theme';
 
 export interface RawHostBridge {
   readonly isElectronHost: boolean;
@@ -57,6 +58,15 @@ export class BrowserMockBridge implements RawHostBridge {
 
     if (capability === 'host.getAppVersion') {
       return '1.0.0-browser-mock' as T;
+    }
+
+    if (capability === 'host.getTheme') {
+      const prefersLight =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: light)').matches;
+      const resolved = prefersLight ? 'light' : 'dark';
+      return createThemeSnapshot('system', resolved) as T;
     }
 
     if (capability === 'dialog.openFile') {

@@ -142,6 +142,9 @@ importers:
       '@desktop-platform/shared-protocol':
         specifier: workspace:*
         version: link:../../packages/shared-protocol
+      '@desktop-platform/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
       adm-zip:
         specifier: 'catalog:'
         version: 0.5.18
@@ -207,6 +210,9 @@ importers:
       '@desktop-platform/shared-protocol':
         specifier: workspace:*
         version: link:../shared-protocol
+      '@desktop-platform/theme':
+        specifier: workspace:*
+        version: link:../theme
     devDependencies:
       typescript:
         specifier: 'catalog:'
@@ -218,11 +224,24 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  packages/theme:
+    dependencies:
+      '@desktop-platform/shared-protocol':
+        specifier: workspace:*
+        version: link:../shared-protocol
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   plugins/plugin-ai-assistant:
     dependencies:
       '@desktop-platform/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
+      '@desktop-platform/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -251,6 +270,9 @@ importers:
       '@desktop-platform/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
+      '@desktop-platform/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
       vue:
         specifier: 'catalog:'
         version: 3.5.47(typescript@5.9.3)
@@ -288,6 +310,9 @@ importers:
       '@desktop-platform/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
+      '@desktop-platform/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
       '@lezer/highlight':
         specifier: ^1.2.1
         version: 1.2.5

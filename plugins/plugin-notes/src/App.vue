@@ -13,6 +13,7 @@ import { EditorMode } from '@/types';
 
 const {
   mode,
+  resolvedTheme,
   content,
   currentFilePath,
   displayFileName,
@@ -135,6 +136,7 @@ function handleSelectHeading(lineNumber: number) {
           ref="editorRef"
           :model-value="content"
           :mode="mode"
+          :resolved-theme="resolvedTheme"
           :document-version="documentVersion"
           @update:model-value="updateContent"
           @cursor-line="(lineNo) => (activeLine = lineNo)"
@@ -173,14 +175,14 @@ function handleSelectHeading(lineNumber: number) {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #0b1120;
+  background: var(--dp-bg-canvas);
 }
 
 .notes-toolbar {
   height: 46px;
   padding: 0 16px;
-  background: #0f172a;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: var(--dp-bg-surface);
+  border-bottom: 1px solid var(--dp-border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -205,7 +207,7 @@ function handleSelectHeading(lineNumber: number) {
 .file-name {
   font-size: 13px;
   font-weight: 600;
-  color: #f1f5f9;
+  color: var(--dp-text-primary);
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -216,15 +218,15 @@ function handleSelectHeading(lineNumber: number) {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #38bdf8;
+  background: var(--dp-accent);
   flex-shrink: 0;
 }
 
 .env-pill {
   font-size: 11px;
-  color: #94a3b8;
-  background: rgba(30, 41, 59, 0.9);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  color: var(--dp-text-muted);
+  background: var(--dp-bg-canvas);
+  border: 1px solid var(--dp-border-subtle);
   padding: 2px 7px;
   border-radius: 999px;
   flex-shrink: 0;
@@ -232,9 +234,9 @@ function handleSelectHeading(lineNumber: number) {
 
 .toolbar-center {
   display: inline-flex;
-  background: #0b1120;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 8px;
+  background: var(--dp-bg-canvas);
+  border: 1px solid var(--dp-border-subtle);
+  border-radius: var(--dp-radius-md);
   padding: 2px;
   gap: 2px;
 }
@@ -242,22 +244,22 @@ function handleSelectHeading(lineNumber: number) {
 .mode-btn {
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--dp-text-muted);
   font-size: 12px;
   font-weight: 500;
   padding: 4px 11px;
-  border-radius: 6px;
+  border-radius: var(--dp-radius-sm);
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .mode-btn:hover {
-  color: #f1f5f9;
+  color: var(--dp-text-primary);
 }
 
 .mode-btn-active {
-  background: #1e293b;
-  color: #38bdf8;
+  background: var(--dp-bg-elevated);
+  color: var(--dp-accent);
 }
 
 .toolbar-right {
@@ -267,20 +269,20 @@ function handleSelectHeading(lineNumber: number) {
 }
 
 .action-btn {
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: rgba(30, 41, 59, 0.65);
-  color: #cbd5e1;
+  border: 1px solid var(--dp-border-subtle);
+  background: var(--dp-bg-canvas);
+  color: var(--dp-text-secondary);
   font-size: 12px;
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: var(--dp-radius-md);
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .action-btn:hover:not(:disabled) {
-  background: #1e293b;
-  border-color: rgba(148, 163, 184, 0.35);
-  color: #f8fafc;
+  background: var(--dp-bg-hover);
+  border-color: var(--dp-border-strong);
+  color: var(--dp-text-primary);
 }
 
 .action-btn:disabled {
@@ -289,20 +291,20 @@ function handleSelectHeading(lineNumber: number) {
 }
 
 .action-btn-primary {
-  background: #0284c7;
-  border-color: #0ea5e9;
-  color: #ffffff;
+  background: var(--dp-accent);
+  border-color: var(--dp-accent);
+  color: var(--dp-accent-text);
   font-weight: 500;
 }
 
 .action-btn-primary:hover:not(:disabled) {
-  background: #0369a1;
-  border-color: #38bdf8;
+  background: var(--dp-accent-hover);
+  border-color: var(--dp-accent-hover);
 }
 
 .action-btn-active {
-  border-color: rgba(56, 189, 248, 0.5);
-  color: #38bdf8;
+  border-color: var(--dp-accent);
+  color: var(--dp-accent);
 }
 
 .notes-body {
@@ -322,13 +324,13 @@ function handleSelectHeading(lineNumber: number) {
 .notes-statusbar {
   height: 28px;
   padding: 0 14px;
-  background: #0f172a;
-  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  background: var(--dp-bg-surface);
+  border-top: 1px solid var(--dp-border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 11.5px;
-  color: #64748b;
+  color: var(--dp-text-muted);
   flex-shrink: 0;
 }
 
@@ -346,7 +348,7 @@ function handleSelectHeading(lineNumber: number) {
 }
 
 .status-engine {
-  color: #38bdf8;
+  color: var(--dp-accent);
   font-weight: 500;
 }
 </style>

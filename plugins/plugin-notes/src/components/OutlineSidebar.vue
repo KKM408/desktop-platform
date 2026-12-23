@@ -48,8 +48,8 @@ const emit = defineEmits<{
 .outline-pane {
   width: 230px;
   flex-shrink: 0;
-  border-left: 1px solid rgba(148, 163, 184, 0.14);
-  background: #0f172a;
+  border-left: 1px solid var(--dp-border-subtle);
+  background: var(--dp-bg-surface);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -63,14 +63,14 @@ const emit = defineEmits<{
   justify-content: space-between;
   font-size: 12px;
   font-weight: 600;
-  color: #94a3b8;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  color: var(--dp-text-muted);
+  border-bottom: 1px solid var(--dp-border-subtle);
 }
 
 .outline-count {
   font-size: 11px;
-  color: #64748b;
-  background: rgba(30, 41, 59, 0.8);
+  color: var(--dp-text-muted);
+  background: var(--dp-bg-canvas);
   padding: 1px 6px;
   border-radius: 999px;
 }
@@ -78,7 +78,7 @@ const emit = defineEmits<{
 .outline-empty {
   padding: 20px 14px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--dp-text-muted);
   line-height: 1.6;
 }
 
@@ -95,10 +95,10 @@ const emit = defineEmits<{
   width: 100%;
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--dp-text-secondary);
   font-size: 12.5px;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--dp-radius-md);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -108,24 +108,24 @@ const emit = defineEmits<{
 }
 
 .outline-item:hover {
-  background: rgba(51, 65, 85, 0.45);
-  color: #f1f5f9;
+  background: var(--dp-bg-hover);
+  color: var(--dp-text-primary);
 }
 
 .outline-item-active {
-  background: rgba(14, 165, 233, 0.14);
-  color: #38bdf8;
+  background: var(--dp-accent-soft);
+  color: var(--dp-accent);
 }
 
 .outline-level {
   font-size: 10px;
   font-weight: 600;
-  color: #475569;
+  color: var(--dp-text-muted);
   flex-shrink: 0;
 }
 
 .outline-item-active .outline-level {
-  color: #38bdf8;
+  color: var(--dp-accent);
 }
 
 .outline-text {

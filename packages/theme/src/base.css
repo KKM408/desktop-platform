@@ -1,0 +1,51 @@
+/**
+ * @file 跨框架统一基础设计 Token 样式（@desktop-platform/theme/base.css）
+ * @description 提供深色（默认）与浅色（[data-theme='light']）两套 --dp-* 语义变量及统一滚动条基线，
+ *              供基座与全部异构插件（Vue / React / Vanilla）入口零依赖引入。
+ */
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --dp-bg-canvas: #0b1120;
+  --dp-bg-surface: #0f172a;
+  --dp-bg-elevated: #1e293b;
+  --dp-bg-hover: #334155;
+  --dp-text-primary: #f1f5f9;
+  --dp-text-secondary: #cbd5e1;
+  --dp-text-muted: #94a3b8;
+  --dp-border-subtle: #334155;
+  --dp-border-strong: #475569;
+  --dp-accent: #0284c7;
+  --dp-accent-hover: #0369a1;
+  --dp-accent-soft: rgba(56, 189, 248, 0.14);
+  --dp-accent-text: #ffffff;
+  --dp-success: #10b981;
+  --dp-warning: #f59e0b;
+  --dp-danger: #dc2626;
+  --dp-radius-sm: 4px;
+  --dp-radius-md: 6px;
+  --dp-radius-lg: 10px;
+  --dp-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", Roboto, sans-serif;
+  --dp-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --dp-bg-canvas: #f4f7fb;
+  --dp-bg-surface: #ffffff;
+  --dp-bg-elevated: #ffffff;
+  --dp-bg-hover: #e2e8f0;
+  --dp-text-primary: #0f172a;
+  --dp-text-secondary: #334155;
+  --dp-text-muted: #64748b;
+  --dp-border-subtle: #e2e8f0;
+  --dp-border-strong: #cbd5e1;
+  --dp-accent: #0284c7;
+  --dp-accent-hover: #0369a1;
+  --dp-accent-soft: rgba(2, 132, 199, 0.1);
+  --dp-accent-text: #ffffff;
+  --dp-success: #059669;
+  --dp-warning: #d97706;
+  --dp-danger: #dc2626;
+}

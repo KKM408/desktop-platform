@@ -1,0 +1,46 @@
+/**
+ * @file Element Plus 主题适配器（@desktop-platform/theme/adapters/element-plus.css）
+ * @description 将平台语义变量（--dp-*）映射至 Element Plus 原生 --el-* 变量，
+ *              利用 Chromium 原生 color-mix() 动态派生主色 10 级悬浮/浅底色阶，无需 Sass 重编与 !important。
+ *              插件引入顺序：element-plus/dist/index.css -> element-plus/theme-chalk/dark/css-vars.css -> 本文件。
+ */
+
+:root,
+html.dark,
+:root[data-theme='dark'],
+:root[data-theme='light'] {
+  --el-color-primary: var(--dp-accent);
+  --el-color-primary-light-3: color-mix(in srgb, var(--dp-accent) 70%, var(--dp-bg-surface));
+  --el-color-primary-light-5: color-mix(in srgb, var(--dp-accent) 50%, var(--dp-bg-surface));
+  --el-color-primary-light-7: color-mix(in srgb, var(--dp-accent) 30%, var(--dp-bg-surface));
+  --el-color-primary-light-8: color-mix(in srgb, var(--dp-accent) 20%, var(--dp-bg-surface));
+  --el-color-primary-light-9: color-mix(in srgb, var(--dp-accent) 12%, var(--dp-bg-surface));
+  --el-color-primary-dark-2: color-mix(in srgb, var(--dp-accent) 82%, #000000);
+
+  --el-color-success: var(--dp-success);
+  --el-color-warning: var(--dp-warning);
+  --el-color-danger: var(--dp-danger);
+  --el-color-error: var(--dp-danger);
+
+  --el-bg-color: var(--dp-bg-surface);
+  --el-bg-color-page: var(--dp-bg-canvas);
+  --el-bg-color-overlay: var(--dp-bg-elevated);
+
+  --el-fill-color-blank: var(--dp-bg-surface);
+  --el-fill-color-light: var(--dp-bg-hover);
+  --el-fill-color-lighter: color-mix(in srgb, var(--dp-bg-hover) 60%, var(--dp-bg-surface));
+
+  --el-text-color-primary: var(--dp-text-primary);
+  --el-text-color-regular: var(--dp-text-secondary);
+  --el-text-color-secondary: var(--dp-text-muted);
+  --el-text-color-placeholder: var(--dp-text-muted);
+
+  --el-border-color: var(--dp-border-subtle);
+  --el-border-color-light: var(--dp-border-subtle);
+  --el-border-color-lighter: color-mix(in srgb, var(--dp-border-subtle) 70%, transparent);
+  --el-border-color-hover: var(--dp-border-strong);
+
+  --el-border-radius-base: var(--dp-radius-md);
+  --el-border-radius-small: var(--dp-radius-sm);
+  --el-font-family: var(--dp-font-sans);
+}

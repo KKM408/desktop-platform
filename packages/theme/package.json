@@ -1,0 +1,29 @@
+{
+  "name": "@desktop-platform/theme",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./adapters/antd": {
+      "types": "./dist/adapters/antd.d.ts",
+      "import": "./dist/adapters/antd.js"
+    },
+    "./base.css": "./src/base.css",
+    "./adapters/element-plus.css": "./src/adapters/element-plus.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@desktop-platform/shared-protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

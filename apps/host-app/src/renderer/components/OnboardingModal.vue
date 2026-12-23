@@ -42,8 +42,9 @@ const emit = defineEmits<{
 }
 .onboarding-card {
   width: 460px;
-  background: #1e293b;
-  border: 1px solid #475569;
+  background: var(--dp-bg-elevated);
+  border: 1px solid var(--dp-border-strong);
+  color: var(--dp-text-primary);
   border-radius: 14px;
   padding: 28px;
   display: flex;
@@ -56,6 +57,6 @@ const emit = defineEmits<{
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  color: #cbd5e1;
+  color: var(--dp-text-secondary);
 }
 </style>

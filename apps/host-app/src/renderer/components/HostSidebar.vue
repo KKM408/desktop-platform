@@ -59,8 +59,8 @@ const emit = defineEmits<{
 <style scoped>
 .sidebar {
   width: 240px;
-  background: #1e293b;
-  border-right: 1px solid #334155;
+  background: var(--dp-bg-surface);
+  border-right: 1px solid var(--dp-border-subtle);
   display: flex;
   flex-direction: column;
 }
@@ -69,22 +69,23 @@ const emit = defineEmits<{
   align-items: center;
   gap: 10px;
   padding: 16px;
-  border-bottom: 1px solid #334155;
+  border-bottom: 1px solid var(--dp-border-subtle);
 }
 .dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 10px #38bdf8;
+  background: var(--dp-accent);
+  box-shadow: 0 0 10px var(--dp-accent);
 }
 .brand-title {
   font-weight: 700;
   font-size: 15px;
+  color: var(--dp-text-primary);
 }
 .brand-sub {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--dp-text-muted);
 }
 .nav-scroll {
   flex: 1;
@@ -99,7 +100,7 @@ const emit = defineEmits<{
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--dp-text-muted);
   margin-bottom: 6px;
   padding: 0 6px;
 }
@@ -108,22 +109,23 @@ const emit = defineEmits<{
   text-align: left;
   background: transparent;
   border: none;
-  color: #cbd5e1;
+  color: var(--dp-text-secondary);
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--dp-radius-md);
   cursor: pointer;
   font-size: 13px;
   margin-bottom: 2px;
 }
 .nav-item:hover {
-  background: #334155;
+  background: var(--dp-bg-hover);
+  color: var(--dp-text-primary);
 }
 .nav-item.active {
-  background: #0284c7;
-  color: #fff;
+  background: var(--dp-accent);
+  color: var(--dp-accent-text);
 }
 .sidebar-footer {
   padding: 12px;
-  border-top: 1px solid #334155;
+  border-top: 1px solid var(--dp-border-subtle);
 }
 </style>

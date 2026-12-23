@@ -20,6 +20,7 @@ export default defineConfig({
           __dirname,
           '../../packages/shared-protocol/src/index.ts'
         ),
+        '@desktop-platform/theme': path.resolve(__dirname, '../../packages/theme/src/index.ts'),
       },
     },
     build: {

@@ -13,6 +13,7 @@ import {
   type PluginCapability,
 } from '@desktop-platform/shared-protocol';
 import type { PluginManager } from '../plugin-manager';
+import type { ThemeManager } from '../theme-manager';
 import { AuthorizedWritePathStore } from './path-grant';
 import { createClipboardCapabilities } from './clipboard-capability';
 import { createDialogCapabilities } from './dialog-capability';
@@ -53,11 +54,12 @@ function dispatchCapability<K extends PluginCapability>(
  */
 export function setupCapabilityGuard(
   pluginManager: PluginManager,
+  themeManager: ThemeManager,
   resolvePluginId: PluginIdentityResolver
 ) {
   const pathGrantStore = new AuthorizedWritePathStore();
   const registry: CapabilityRegistry = {
-    ...createHostCapabilities(),
+    ...createHostCapabilities(themeManager),
     ...createDialogCapabilities(pathGrantStore),
     ...createFsCapabilities(pathGrantStore),
     ...createClipboardCapabilities(),

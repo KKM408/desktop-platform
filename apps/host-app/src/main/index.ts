@@ -6,8 +6,10 @@
 
 import { app, BaseWindow, WebContentsView } from 'electron';
 import path from 'node:path';
+import { IPC_CHANNELS, PLUGIN_EVENTS } from '@desktop-platform/shared-protocol';
 import { resolveAppEnv } from './env';
 import { PluginManager } from './plugin-manager';
+import { ThemeManager } from './theme-manager';
 import { registerPluginSchemePrivileges, setupPluginProtocol } from './protocol';
 import { PluginViewManager } from './view-manager';
 import { setupCapabilityGuard } from './capabilities';
@@ -18,6 +20,7 @@ registerPluginSchemePrivileges();
 let mainWindow: BaseWindow | null = null;
 let hostView: WebContentsView | null = null;
 let viewManager: PluginViewManager | null = null;
+let themeManager: ThemeManager | null = null;
 
 /**
  * 创建主窗口并完成基座核心模块装配：
@@ -31,6 +34,9 @@ function createMainWindow() {
     : path.resolve(__dirname, '../../../../dist-plugins/unpacked');
 
   const appEnv = resolveAppEnv(app.isPackaged);
+  themeManager = new ThemeManager(app.getPath('userData'));
+  const initialTheme = themeManager.getSnapshot();
+
   const pluginManager = new PluginManager(
     app.getVersion() || '1.0.0',
     userPluginsDir,
@@ -52,6 +58,7 @@ function createMainWindow() {
     minHeight: 600,
     title: 'Electron Plugin Platform',
     icon: windowIconPath,
+    backgroundColor: initialTheme.tokens.bgCanvas,
   });
 
   hostView = new WebContentsView({
@@ -62,6 +69,7 @@ function createMainWindow() {
       sandbox: true,
     },
   });
+  hostView.setBackgroundColor(initialTheme.tokens.bgCanvas);
 
   mainWindow.contentView.addChildView(hostView);
   /** 将基座外壳视图（hostView）尺寸同步铺满主窗口内容区 */
@@ -78,16 +86,31 @@ function createMainWindow() {
   viewManager = new PluginViewManager(
     mainWindow,
     path.join(__dirname, '../preload/plugin-preload.js'),
-    pluginManager
+    pluginManager,
+    () => themeManager?.getSnapshot().tokens.bgCanvas ?? '#0b1120'
   );
+
+  const unbindThemeChange = themeManager.onChange((snapshot) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setBackgroundColor(snapshot.tokens.bgCanvas);
+    }
+    if (hostView && !hostView.webContents.isDestroyed()) {
+      hostView.setBackgroundColor(snapshot.tokens.bgCanvas);
+      hostView.webContents.send(IPC_CHANNELS.HOST_THEME_CHANGED, snapshot);
+    }
+    viewManager?.updateViewsBackgroundColor(snapshot.tokens.bgCanvas);
+    viewManager?.broadcastEvent(PLUGIN_EVENTS.THEME_CHANGED, snapshot);
+  });
+
   // 在 viewManager 初始化后挂载权限拦截器，注入 webContents.id -> pluginId 的可信身份解析器
-  setupCapabilityGuard(pluginManager, (webContentsId) =>
+  setupCapabilityGuard(pluginManager, themeManager, (webContentsId) =>
     viewManager?.getPluginIdByWebContentsId(webContentsId)
   );
 
   // 委托 src/main/ipc 统一注册基座基础能力与插件业务能力 IPC 接口
   registerIpcHandlers({
     pluginManager,
+    themeManager,
     getViewManager: () => viewManager,
     getHostView: () => hostView,
   });
@@ -100,6 +123,8 @@ function createMainWindow() {
 
   // 在窗口底层 C++ 对象进入析构前（close 阶段）安全卸载全部子视图，避免 closed 阶段访问已析构原生对象触发 Pure virtual function called
   mainWindow.once('close', () => {
+    unbindThemeChange();
+    themeManager?.dispose();
     viewManager?.dispose();
     if (mainWindow && !mainWindow.isDestroyed() && hostView) {
       mainWindow.contentView.removeChildView(hostView);
@@ -110,6 +135,7 @@ function createMainWindow() {
   });
 
   mainWindow.on('closed', () => {
+    themeManager = null;
     viewManager = null;
     hostView = null;
     mainWindow = null;

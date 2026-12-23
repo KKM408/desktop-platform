@@ -45,9 +45,9 @@ const emit = defineEmits<{
 
 <style scoped>
 .plugin-card {
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 10px;
+  background: var(--dp-bg-surface);
+  border: 1px solid var(--dp-border-subtle);
+  border-radius: var(--dp-radius-lg);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -57,16 +57,17 @@ const emit = defineEmits<{
   display: flex;
   justify-content: space-between;
   align-items: center;
+  color: var(--dp-text-primary);
 }
 .version {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--dp-text-muted);
   margin-left: 6px;
 }
 .card-id,
 .perms {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--dp-text-muted);
 }
 .card-actions {
   display: flex;

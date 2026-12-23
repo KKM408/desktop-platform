@@ -22,6 +22,14 @@ contextBridge.exposeInMainWorld('hostAPI', {
     ipcRenderer.invoke(IPC_CHANNELS.HOST_SET_VIEW_VISIBLE, visible),
   getOnboardingState: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_GET_ONBOARDING_STATE),
   completeOnboarding: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_COMPLETE_ONBOARDING),
+  getTheme: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_GET_THEME),
+  setTheme: (mode: 'dark' | 'light' | 'system') =>
+    ipcRenderer.invoke(IPC_CHANNELS.HOST_SET_THEME, { mode }),
+  onThemeChanged: (cb: (snapshot: unknown) => void) => {
+    const handler = (_: unknown, snapshot: unknown) => cb(snapshot);
+    ipcRenderer.on(IPC_CHANNELS.HOST_THEME_CHANGED, handler);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.HOST_THEME_CHANGED, handler);
+  },
   onPluginsChanged: (cb: (plugins: unknown[]) => void) => {
     const handler = (_: unknown, plugins: unknown[]) => cb(plugins);
     ipcRenderer.on(IPC_CHANNELS.HOST_PLUGINS_CHANGED, handler);

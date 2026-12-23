@@ -1,9 +1,10 @@
 /**
  * @file 基座渲染进程入口
- * @description 挂载基座外壳根组件 App.vue，负责渲染全局导航栏、插件中心与引导层。
+ * @description 引入统一 Design Token 样式并挂载基座外壳根组件 App.vue。
  */
 
 import { createApp } from 'vue';
+import '@desktop-platform/theme/base.css';
 import '@/styles/main.css';
 import App from './App.vue';
 

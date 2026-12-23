@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@desktop-platform/plugin-sdk": "workspace:*",
+    "@desktop-platform/theme": "workspace:*",
     "vue": "catalog:"
   },
   "devDependencies": {

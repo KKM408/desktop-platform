@@ -5,19 +5,21 @@
  */
 
 import { ipcMain } from 'electron';
-import { IPC_CHANNELS } from '@desktop-platform/shared-protocol';
+import { IPC_CHANNELS, type SetThemePayload } from '@desktop-platform/shared-protocol';
 import type { PluginManager } from '../plugin-manager';
+import type { ThemeManager } from '../theme-manager';
 import type { PluginViewManager } from '../view-manager';
 
 export interface HostIpcDeps {
   pluginManager: PluginManager;
+  themeManager: ThemeManager;
   getViewManager: () => PluginViewManager | null;
 }
 
 /**
  * 注册基座基础能力相关的全部 IPC 通道处理器。
  */
-export function registerHostIpc({ pluginManager, getViewManager }: HostIpcDeps) {
+export function registerHostIpc({ pluginManager, themeManager, getViewManager }: HostIpcDeps) {
   // 同步基座右侧插件插槽区域的视口坐标（x/y/width/height），使上层插件视图贴合窗口缩放
   ipcMain.handle(IPC_CHANNELS.HOST_UPDATE_BOUNDS, (_, bounds: Electron.Rectangle) => {
     getViewManager()?.updateContentBounds(bounds);
@@ -38,4 +40,12 @@ export function registerHostIpc({ pluginManager, getViewManager }: HostIpcDeps) 
     pluginManager.completeOnboarding();
     return { completed: true };
   });
+
+  // 查询当前全局主题快照（mode / resolved / tokens）
+  ipcMain.handle(IPC_CHANNELS.HOST_GET_THEME, () => themeManager.getSnapshot());
+
+  // 切换全局主题模式（dark / light / system）并持久化与跨进程广播
+  ipcMain.handle(IPC_CHANNELS.HOST_SET_THEME, (_, payload: SetThemePayload) =>
+    themeManager.setMode(payload.mode)
+  );
 }

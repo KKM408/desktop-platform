@@ -27,10 +27,22 @@ export const IPC_CHANNELS = {
   HOST_COMPLETE_ONBOARDING: 'host:onboarding:complete',
   /** [主进程 -> 基座渲染] 插件安装、卸载或启停变更后主动推送最新插件列表以刷新导航与卡片 */
   HOST_PLUGINS_CHANGED: 'host:plugins:changed',
+  /** [基座渲染 -> 主进程] 查询当前全局主题快照（mode / resolved / tokens） */
+  HOST_GET_THEME: 'host:theme:get',
+  /** [基座渲染 -> 主进程] 切换全局主题模式（dark / light / system）并持久化广播 */
+  HOST_SET_THEME: 'host:theme:set',
+  /** [主进程 -> 基座渲染] 全局主题变化后主动推送最新 ThemeSnapshot */
+  HOST_THEME_CHANGED: 'host:theme:changed',
   /** [插件沙箱 -> 主进程] 插件通过 SDK 调用受权限保护的宿主原生能力统一桥接通道（经 Capability Guard 鉴权） */
   PLUGIN_BRIDGE: 'plugin:bridge',
   /** [主进程 -> 插件沙箱] 插件页面加载完成后由主进程投递 MessageChannelMain 直连端口（port2） */
   PLUGIN_DIRECT_PORT: 'host:direct-port',
+} as const;
+
+/** 主进程向插件沙箱广播的标准事件通道名（对应 plugin-preload 中 plugin:event:<channel>） */
+export const PLUGIN_EVENTS = {
+  /** 全局主题模式或系统外观变更事件，载荷为 ThemeSnapshot */
+  THEME_CHANGED: 'theme:changed',
 } as const;
 
 export interface BridgeRequest {

@@ -38,14 +38,14 @@ defineExpose({ scrollToLine });
   width: 100%;
   height: 100%;
   overflow-y: auto;
-  background: #0b1120;
+  background: var(--dp-bg-canvas);
   padding: 28px 36px 96px;
 }
 
 .reading-prose {
   max-width: 780px;
   margin: 0 auto;
-  color: #e2e8f0;
+  color: var(--dp-text-primary);
   font-size: 15px;
   line-height: 1.8;
 }
@@ -53,7 +53,7 @@ defineExpose({ scrollToLine });
 .reading-prose :deep(h1) {
   font-size: 1.85em;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--dp-text-primary);
   margin: 0 0 14px;
   letter-spacing: -0.02em;
 }
@@ -61,16 +61,16 @@ defineExpose({ scrollToLine });
 .reading-prose :deep(h2) {
   font-size: 1.42em;
   font-weight: 650;
-  color: #f1f5f9;
+  color: var(--dp-text-primary);
   margin: 26px 0 12px;
   padding-bottom: 6px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  border-bottom: 1px solid var(--dp-border-subtle);
 }
 
 .reading-prose :deep(h3) {
   font-size: 1.2em;
   font-weight: 600;
-  color: #e2e8f0;
+  color: var(--dp-text-primary);
   margin: 20px 0 8px;
 }
 
@@ -81,10 +81,10 @@ defineExpose({ scrollToLine });
 .reading-prose :deep(blockquote) {
   margin: 14px 0;
   padding: 8px 16px;
-  border-left: 3px solid #0ea5e9;
-  background: rgba(14, 165, 233, 0.08);
-  border-radius: 0 6px 6px 0;
-  color: #cbd5e1;
+  border-left: 3px solid var(--dp-accent);
+  background: var(--dp-accent-soft);
+  border-radius: 0 var(--dp-radius-md) var(--dp-radius-md) 0;
+  color: var(--dp-text-secondary);
 }
 
 .reading-prose :deep(ul),
@@ -106,37 +106,37 @@ defineExpose({ scrollToLine });
 }
 
 .reading-prose :deep(li.task-item-done) {
-  color: #64748b;
+  color: var(--dp-text-muted);
   text-decoration: line-through;
 }
 
 .reading-prose :deep(.reading-checkbox) {
-  accent-color: #0284c7;
+  accent-color: var(--dp-accent);
   transform: translateY(1px);
 }
 
 .reading-prose :deep(code) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--dp-font-mono);
   font-size: 0.88em;
-  background: rgba(56, 189, 248, 0.12);
-  color: #7dd3fc;
+  background: var(--dp-accent-soft);
+  color: var(--dp-accent);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--dp-radius-sm);
 }
 
 .reading-prose :deep(pre) {
   margin: 14px 0;
   padding: 14px 16px;
-  background: #111b2e;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  border-radius: 8px;
+  background: var(--dp-bg-surface);
+  border: 1px solid var(--dp-border-subtle);
+  border-radius: var(--dp-radius-lg);
   overflow-x: auto;
 }
 
 .reading-prose :deep(pre code) {
   background: transparent;
   padding: 0;
-  color: #cbd5e1;
+  color: var(--dp-text-secondary);
   font-size: 13.5px;
   line-height: 1.6;
 }
@@ -145,7 +145,7 @@ defineExpose({ scrollToLine });
   border: none;
   height: 1px;
   margin: 22px 0;
-  background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.35), transparent);
+  background: linear-gradient(90deg, transparent, var(--dp-border-strong), transparent);
 }
 
 .reading-prose :deep(table) {
@@ -158,18 +158,18 @@ defineExpose({ scrollToLine });
 .reading-prose :deep(th),
 .reading-prose :deep(td) {
   padding: 8px 12px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border: 1px solid var(--dp-border-subtle);
   text-align: left;
 }
 
 .reading-prose :deep(th) {
-  background: rgba(30, 41, 59, 0.75);
-  color: #f8fafc;
+  background: var(--dp-bg-surface);
+  color: var(--dp-text-primary);
   font-weight: 600;
 }
 
 .reading-prose :deep(a) {
-  color: #38bdf8;
+  color: var(--dp-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@desktop-platform/shared-protocol": "workspace:*",
+    "@desktop-platform/theme": "workspace:*",
     "adm-zip": "catalog:",
     "semver": "^7.7.1",
     "vue": "catalog:"

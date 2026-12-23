@@ -16,6 +16,7 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.36.3",
     "@desktop-platform/plugin-sdk": "workspace:*",
+    "@desktop-platform/theme": "workspace:*",
     "@lezer/highlight": "^1.2.1",
     "@lezer/markdown": "^1.4.2",
     "markdown-it": "^14.1.0",

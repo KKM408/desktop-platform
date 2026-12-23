@@ -5,6 +5,7 @@
  */
 
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import type { ResolvedTheme } from '@desktop-platform/theme';
 import { sdk } from '@desktop-platform/plugin-sdk';
 import { DRAFT_STORAGE_KEY, WELCOME_MARKDOWN } from '@/constants/welcome-note';
 import { computeDocumentStats, extractOutline } from '@/editor/outline';
@@ -13,6 +14,7 @@ import { EditorMode } from '@/types';
 
 export function useNoteWorkspace() {
   const mode = ref<EditorMode>(EditorMode.LIVE_PREVIEW);
+  const resolvedTheme = ref<ResolvedTheme>(sdk.theme.getCachedSnapshot().resolved);
   const content = ref<string>(WELCOME_MARKDOWN);
   const currentFilePath = ref<string | null>(null);
   const isDirty = ref(false);
@@ -23,6 +25,7 @@ export function useNoteWorkspace() {
   const documentVersion = ref(0);
 
   let draftTimer: ReturnType<typeof setTimeout> | null = null;
+  let unbindTheme: (() => void) | null = null;
 
   const isElectronHost = sdk.isElectronHost;
 
@@ -128,6 +131,9 @@ export function useNoteWorkspace() {
   }
 
   onMounted(() => {
+    unbindTheme = sdk.theme.mount((snapshot) => {
+      resolvedTheme.value = snapshot.resolved;
+    });
     try {
       const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
       if (savedDraft !== null && savedDraft.length > 0) {
@@ -141,6 +147,8 @@ export function useNoteWorkspace() {
   });
 
   onUnmounted(() => {
+    unbindTheme?.();
+    unbindTheme = null;
     window.removeEventListener('keydown', handleKeydown);
     if (draftTimer !== null) {
       clearTimeout(draftTimer);
@@ -150,6 +158,7 @@ export function useNoteWorkspace() {
 
   return {
     mode,
+    resolvedTheme,
     content,
     currentFilePath,
     displayFileName,

@@ -19,6 +19,8 @@ declare module '*.vue' {
 }
 
 type InstalledPluginInfo = import('@desktop-platform/shared-protocol').InstalledPluginInfo;
+type ThemeMode = import('@desktop-platform/shared-protocol').ThemeMode;
+type ThemeSnapshot = import('@desktop-platform/shared-protocol').ThemeSnapshot;
 
 interface HostAPI {
   listPlugins: () => Promise<InstalledPluginInfo[]>;
@@ -30,6 +32,9 @@ interface HostAPI {
   setViewVisible: (visible: boolean) => Promise<void>;
   getOnboardingState: () => Promise<{ completed: boolean }>;
   completeOnboarding: () => Promise<{ completed: boolean }>;
+  getTheme: () => Promise<ThemeSnapshot>;
+  setTheme: (mode: ThemeMode) => Promise<ThemeSnapshot>;
+  onThemeChanged: (cb: (snapshot: ThemeSnapshot) => void) => () => void;
   onPluginsChanged: (cb: (plugins: InstalledPluginInfo[]) => void) => () => void;
 }
 

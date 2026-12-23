@@ -17,11 +17,16 @@ import type {
   WriteFileResult,
 } from './fs.js';
 import type { NotifyPayload, OkResult } from './host.js';
+import type { ThemeSnapshot } from './theme.js';
 
 export interface PluginCapabilityMap {
   'host.getAppVersion': {
     payload: undefined;
     result: string;
+  };
+  'host.getTheme': {
+    payload: undefined;
+    result: ThemeSnapshot;
   };
   'host.notify': {
     payload: NotifyPayload;
@@ -56,3 +61,4 @@ export type CapabilityResult<K extends PluginCapability> = PluginCapabilityMap[K
 export * from './dialog.js';
 export * from './fs.js';
 export * from './host.js';
+export * from './theme.js';

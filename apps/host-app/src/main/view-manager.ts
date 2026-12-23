@@ -30,9 +30,34 @@ export class PluginViewManager {
   constructor(
     private hostWindow: BaseWindow,
     private pluginPreloadPath: string,
-    private pluginManager: PluginManager
+    private pluginManager: PluginManager,
+    private getInitialBackgroundColor: () => string
   ) {
     this.recycleTimer = setInterval(() => this.recycleIdleViews(10 * 60 * 1000), 60_000);
+  }
+
+  /** 向所有活跃且未销毁的插件 WebContentsView 广播宿主事件（如 theme:changed） */
+  public broadcastEvent(channel: string, payload: unknown) {
+    if (this.disposed) {
+      return;
+    }
+    for (const entry of this.views.values()) {
+      if (!entry.view.webContents.isDestroyed()) {
+        entry.view.webContents.send(`plugin:event:${channel}`, payload);
+      }
+    }
+  }
+
+  /** 同步更新所有已创建插件视图的原生背景色，防止切换深浅主题或缩放时出现底色闪烁 */
+  public updateViewsBackgroundColor(backgroundColor: string) {
+    if (this.disposed) {
+      return;
+    }
+    for (const entry of this.views.values()) {
+      if (!entry.view.webContents.isDestroyed()) {
+        entry.view.setBackgroundColor(backgroundColor);
+      }
+    }
   }
 
   /** 根据 IPC event.sender.id 查询其绑定的插件 ID；非插件视图（如 hostView）返回 undefined */
@@ -116,6 +141,7 @@ export class PluginViewManager {
       });
 
       registerPluginProtocolForSession(view.webContents.session, this.pluginManager);
+      view.setBackgroundColor(this.getInitialBackgroundColor());
       this.hostWindow.contentView.addChildView(view);
       view.setBounds(this.bounds);
       view.setVisible(this.visible);

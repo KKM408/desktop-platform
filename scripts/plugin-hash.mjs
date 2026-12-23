@@ -75,10 +75,14 @@ export function computePluginSourceHash(pluginDir, workspaceRoot) {
   const srcFiles = collectSortedFiles(path.join(pluginDir, 'src'));
   feedFilesToHash(hash, 'src', srcFiles);
 
-  // 3. 上游 plugin-sdk 构建产物（SDK 变更时联动触发插件重编）
+  // 3. 上游 plugin-sdk 与 theme 产物（公共包变更时联动触发插件重编）
   const sdkDistDir = path.join(workspaceRoot, 'packages/plugin-sdk/dist');
   const sdkFiles = collectSortedFiles(sdkDistDir);
   feedFilesToHash(hash, 'sdk', sdkFiles);
+
+  const themeSrcDir = path.join(workspaceRoot, 'packages/theme/src');
+  const themeFiles = collectSortedFiles(themeSrcDir);
+  feedFilesToHash(hash, 'theme', themeFiles);
 
   return hash.digest('hex');
 }

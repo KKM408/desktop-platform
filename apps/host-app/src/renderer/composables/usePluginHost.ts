@@ -5,7 +5,13 @@
  */
 
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import type { InstalledPluginInfo, PluginMenuContribution } from '@desktop-platform/shared-protocol';
+import type {
+  InstalledPluginInfo,
+  PluginMenuContribution,
+  ThemeMode,
+  ThemeSnapshot,
+} from '@desktop-platform/shared-protocol';
+import { applyThemeToDocument } from '@desktop-platform/theme';
 
 export interface PluginMenuGroup {
   pluginId: string;
@@ -21,10 +27,12 @@ export function usePluginHost() {
   const plugins = ref<InstalledPluginInfo[]>([]);
   const activeMenuKey = ref<string>('manager');
   const showOnboarding = ref(false);
+  const themeMode = ref<ThemeMode>('dark');
   const contentSlotRef = ref<HTMLElement | null>(null);
 
   let resizeObserver: ResizeObserver | null = null;
   let unbindPluginsChanged: (() => void) | null = null;
+  let unbindThemeChanged: (() => void) | null = null;
 
   const menuGroups = computed<PluginMenuGroup[]>(() =>
     plugins.value
@@ -106,6 +114,21 @@ export function usePluginHost() {
     plugins.value = await window.hostAPI.listPlugins();
   }
 
+  /** 将主题快照同步应用到基座 DOM 与当前模式态 */
+  function syncThemeSnapshot(snapshot: ThemeSnapshot) {
+    themeMode.value = snapshot.mode;
+    applyThemeToDocument(snapshot);
+  }
+
+  /** 切换全局主题模式（深色 / 浅色 / 跟随系统）并触发跨进程广播 */
+  async function setThemeMode(mode: ThemeMode) {
+    if (!window.hostAPI) {
+      return;
+    }
+    const snapshot = await window.hostAPI.setTheme(mode);
+    syncThemeSnapshot(snapshot);
+  }
+
   /** 完成首次启动 Onboarding 引导并关闭引导浮层 */
   async function finishOnboarding() {
     if (!window.hostAPI) {
@@ -119,6 +142,9 @@ export function usePluginHost() {
     if (!window.hostAPI) {
       return;
     }
+    const initialTheme = await window.hostAPI.getTheme();
+    syncThemeSnapshot(initialTheme);
+
     plugins.value = await window.hostAPI.listPlugins();
     const ob = await window.hostAPI.getOnboardingState();
     showOnboarding.value = !ob.completed;
@@ -128,6 +154,9 @@ export function usePluginHost() {
 
     unbindPluginsChanged = window.hostAPI.onPluginsChanged((next) => {
       plugins.value = next;
+    });
+    unbindThemeChanged = window.hostAPI.onThemeChanged((snapshot) => {
+      syncThemeSnapshot(snapshot);
     });
 
     if (contentSlotRef.value) {
@@ -142,12 +171,15 @@ export function usePluginHost() {
     resizeObserver = null;
     unbindPluginsChanged?.();
     unbindPluginsChanged = null;
+    unbindThemeChanged?.();
+    unbindThemeChanged = null;
   });
 
   return {
     plugins,
     activeMenuKey,
     showOnboarding,
+    themeMode,
     contentSlotRef,
     menuGroups,
     selectPluginMenu,
@@ -155,6 +187,7 @@ export function usePluginHost() {
     handleImportZip,
     handleToggle,
     handleUninstall,
+    setThemeMode,
     finishOnboarding,
   };
 }
