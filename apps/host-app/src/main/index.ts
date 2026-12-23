@@ -66,7 +66,9 @@ function createMainWindow() {
   mainWindow.contentView.addChildView(hostView);
   /** 将基座外壳视图（hostView）尺寸同步铺满主窗口内容区 */
   const syncHostBounds = () => {
-    if (!mainWindow || !hostView) return;
+    if (!mainWindow || mainWindow.isDestroyed() || !hostView || hostView.webContents.isDestroyed()) {
+      return;
+    }
     const [width, height] = mainWindow.getContentSize();
     hostView.setBounds({ x: 0, y: 0, width, height });
   };
@@ -96,8 +98,20 @@ function createMainWindow() {
     hostView.webContents.loadFile(path.join(__dirname, '../renderer/index.html'));
   }
 
-  mainWindow.on('closed', () => {
+  // 在窗口底层 C++ 对象进入析构前（close 阶段）安全卸载全部子视图，避免 closed 阶段访问已析构原生对象触发 Pure virtual function called
+  mainWindow.once('close', () => {
     viewManager?.dispose();
+    if (mainWindow && !mainWindow.isDestroyed() && hostView) {
+      mainWindow.contentView.removeChildView(hostView);
+      if (!hostView.webContents.isDestroyed()) {
+        hostView.webContents.close();
+      }
+    }
+  });
+
+  mainWindow.on('closed', () => {
+    viewManager = null;
+    hostView = null;
     mainWindow = null;
   });
 }

@@ -12,6 +12,7 @@ import { registerPluginProtocolForSession } from './protocol';
 
 interface ViewEntry {
   view: WebContentsView;
+  webContentsId: number;
   lastActiveAt: number;
 }
 
@@ -22,6 +23,7 @@ export class PluginViewManager {
   private activePluginId: string | null = null;
   private bounds: Electron.Rectangle = { x: 240, y: 52, width: 960, height: 668 };
   private visible = true;
+  private disposed = false;
   private recycleTimer: NodeJS.Timeout;
 
   /** 初始化插件视图调度器，并启动每分钟巡检一次的 10 分钟闲置插件自动回收定时器 */
@@ -38,8 +40,12 @@ export class PluginViewManager {
     return this.webContentsPluginMap.get(webContentsId);
   }
 
-  /** 释放调度器全部资源：停止闲置回收定时器、销毁所有插件视图并清空身份映射表 */
+  /** 释放调度器全部资源（幂等）：停止闲置回收定时器、销毁所有插件视图并清空身份映射表 */
   public dispose() {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
     clearInterval(this.recycleTimer);
     for (const pluginId of Array.from(this.views.keys())) {
       this.destroy(pluginId);
@@ -51,16 +57,24 @@ export class PluginViewManager {
   /** 缓存右侧插件插槽区域的最新坐标，若当前有可见活跃插件则同步调整其视图边界 */
   public updateContentBounds(bounds: Electron.Rectangle) {
     this.bounds = bounds;
-    if (this.activePluginId && this.visible) {
-      this.views.get(this.activePluginId)?.view.setBounds(bounds);
+    if (this.disposed || this.hostWindow.isDestroyed() || !this.activePluginId || !this.visible) {
+      return;
+    }
+    const entry = this.views.get(this.activePluginId);
+    if (entry && !entry.view.webContents.isDestroyed()) {
+      entry.view.setBounds(bounds);
     }
   }
 
   /** 控制当前活跃插件视图的显隐（切回插件中心或弹出 Onboarding 蒙层时设为 false） */
   public setVisible(visible: boolean) {
     this.visible = visible;
-    if (this.activePluginId) {
-      this.views.get(this.activePluginId)?.view.setVisible(visible);
+    if (this.disposed || this.hostWindow.isDestroyed() || !this.activePluginId) {
+      return;
+    }
+    const entry = this.views.get(this.activePluginId);
+    if (entry && !entry.view.webContents.isDestroyed()) {
+      entry.view.setVisible(visible);
     }
   }
 
@@ -70,8 +84,14 @@ export class PluginViewManager {
    * 再次激活时复用已有视图，仅更新可见性、坐标并通过 location.hash 切换内部路由。
    */
   public activate(pluginId: string, route = '') {
+    if (this.disposed || this.hostWindow.isDestroyed()) {
+      return;
+    }
     if (this.activePluginId && this.activePluginId !== pluginId) {
-      this.views.get(this.activePluginId)?.view.setVisible(false);
+      const prev = this.views.get(this.activePluginId);
+      if (prev && !prev.view.webContents.isDestroyed()) {
+        prev.view.setVisible(false);
+      }
     }
 
     const normalizedRoute = route.startsWith('#') ? route : route ? `#${route}` : '';
@@ -106,7 +126,7 @@ export class PluginViewManager {
       view.webContents.loadURL(targetUrl);
 
       this.setupDirectChannel(pluginId, view);
-      entry = { view, lastActiveAt: Date.now() };
+      entry = { view, webContentsId, lastActiveAt: Date.now() };
       this.views.set(pluginId, entry);
     } else {
       entry.lastActiveAt = Date.now();
@@ -122,19 +142,23 @@ export class PluginViewManager {
     this.activePluginId = pluginId;
   }
 
-  /** 销毁指定插件的 WebContentsView：先解除身份绑定，再从主窗口移除并关闭渲染进程 */
+  /** 销毁指定插件的 WebContentsView：先解除身份绑定，再安全从主窗口移除并关闭渲染进程 */
   public destroy(pluginId: string) {
     const entry = this.views.get(pluginId);
     if (!entry) {
       return;
     }
     // 在关闭 WebContents 前先解除身份绑定，封堵视图销毁窗口期内的 IPC 越权调用
-    this.webContentsPluginMap.delete(entry.view.webContents.id);
-    this.hostWindow.contentView.removeChildView(entry.view);
-    entry.view.webContents.close();
+    this.webContentsPluginMap.delete(entry.webContentsId);
     this.views.delete(pluginId);
     if (this.activePluginId === pluginId) {
       this.activePluginId = null;
+    }
+    if (!this.hostWindow.isDestroyed()) {
+      this.hostWindow.contentView.removeChildView(entry.view);
+    }
+    if (!entry.view.webContents.isDestroyed()) {
+      entry.view.webContents.close();
     }
   }
 
