@@ -38,6 +38,8 @@ desktop-platform/
 │   ├── unpacked/                   # 解压版插件（开发态基座自动加载）
 │   └── zips/                       # 标准 .zip 插件包（热安装/分发）
 └── scripts/
+    ├── clean.mjs                   # 全仓构建产物一键清理脚本
+    ├── dist-win.mjs                # Windows 单文件自定义安装器一键编排脚本
     ├── ensure-electron.mjs         # Electron 受控镜像下载与系统原生解压脚本（替代黑盒 postinstall）
     ├── pack-plugin.mjs             # 插件构建产物统一扫描与按需归档脚本
     └── prepare-win-payload.mjs     # Windows Tauri 单文件安装器载荷归集脚本
@@ -47,7 +49,7 @@ desktop-platform/
 
 ## 命令说明速查
 
-根目录 [package.json](./package.json) 精简保留 **6 条核心命令**（由 `Turborepo` 自动按依赖拓扑并行编排与增量缓存，未改动模块毫秒跳过）：
+根目录 [package.json](./package.json) 统一收口全仓开发、构建、发版与校验入口（公共依赖由 [pnpm-workspace.yaml](./pnpm-workspace.yaml) `catalog:` 统一锁定，构建任务由 `Turborepo` 自动按依赖拓扑并行编排与增量缓存）：
 
 | 命令 | 加载环境 | 实际作用 | 适用场景 |
 | :--- | :--- | :--- | :--- |
@@ -56,10 +58,12 @@ desktop-platform/
 | `pnpm build` | `.env.production` | 全仓并行增量构建 `packages/*` + `plugins/*` + 生产版 `host-app`，并自动扫描归档全部插件到 `dist-plugins/` | 首次拉取项目初始化、正式发版前全量构建 |
 | `pnpm build:staging` | `.env.staging` | 构建**测试环境**基座产物（固化 `MAIN_VITE_APP_ENV=staging`，允许按插件 `manifest.devServer` 调试） | 打测试环境安装包，供插件团队在已安装客户端中热调试 |
 | `pnpm build:plugins` | — | 编译 `plugins/*` 全部插件，并由 `scripts/pack-plugin.mjs` 统一归档至 `dist-plugins/{unpacked,zips}/` | 修改插件代码后刷新全部内置插件产物 |
-| `pnpm dist:mac` | `.env.production` | 全量生产构建并调用 `electron-builder --mac` 生成 macOS `.app` 与定制背景 `.dmg` 安装包（输出至 `apps/host-app/release/`） | 打正式版 macOS 可安装客户端 |
+| `pnpm dist:mac` | `.env.production` | 全量生产构建并调用 `electron-builder --mac` 生成 macOS `.app` 与浅色 Retina 定制 `.dmg`（输出至 `apps/host-app/release/`） | 打正式版 macOS 可安装客户端 |
 | `pnpm dist:mac:staging` | `.env.staging` | 构建测试版基座与插件并打 macOS 测试 `.dmg`（允许在已安装客户端中按插件 `manifest.devServer` 调试） | 打测试版 macOS 客户端发给插件开发者联调 |
-| `pnpm dist:win` | `.env.production` | 全量生产构建并调用 `electron-builder --win` 生成 `win-unpacked/` 目录（供 Tauri 安装器封装为 `.exe`） | 打 Windows 主程序目录 |
-| `pnpm typecheck` | — | 运行全仓 TypeScript 静态类型检查（含基座主进程与渲染进程） | 提交代码前做全量类型校验 |
+| `pnpm dist:win` | `.env.production` | 一键串行完成 Windows 基座构建 → 载荷归集 → Tauri 2 编译，产出无套娃单文件 `PluginPlatform-Setup.exe` | 在 Windows（含 Rust）一键打正式版单文件安装器 |
+| `pnpm dist:win:host` | `.env.production` | 仅产出 Electron Windows 主程序目录 `apps/host-app/release/win-unpacked/`（不触发 Tauri 编译） | 仅调试或单测 Windows Electron 基座产物 |
+| `pnpm typecheck` | — | 全仓 6 个子包（共享包 + 基座 + 安装器 + Vue/React 插件）TypeScript 静态类型检查 | 提交代码前做全量类型校验 |
+| `pnpm clean` | — | 清理全仓 `dist/`、`out/`、`release/`、`dist-plugins/`、`.turbo/` 与安装器临时载荷 | 排查构建缓存串台或重置构建目录 |
 
 > 如需单独归档某一个插件（跳过编译），可直接运行：`node scripts/pack-plugin.mjs plugin-analytics`。
 
@@ -163,8 +167,8 @@ pnpm dev
 # 仅预览安装器前端界面（支持任意系统浏览器模式预览）
 pnpm --filter @desktop-platform/installer-win dev
 
-# 打包单文件自定义 Setup.exe（需 Windows + Rust；--no-bundle 无外层套娃）
-pnpm dist:win && node scripts/prepare-win-payload.mjs && pnpm --filter @desktop-platform/installer-win tauri:build
+# 一键打包单文件自定义 PluginPlatform-Setup.exe（需 Windows + Rust；--no-bundle 无外层套娃）
+pnpm dist:win
 ```
 
 ### macOS 定制 DMG 安装包

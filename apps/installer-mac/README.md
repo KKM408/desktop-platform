@@ -1,5 +1,5 @@
 # macOS 定制 DMG 说明
 
-1. 准备 `@2x` 高清背景图放置于 `assets/dmg-background.png`（推荐尺寸 `1320x800`，对应逻辑窗口 `660x400`）。
-2. 通过 `apps/host-app/electron-builder.yml` 中的 `dmg` 配置或执行 `./build-dmg.sh` 生成带拖拽指引的定制 DMG。
-3. 首次启动后的插件初始化与权限引导由 `host-app` 内置的 Onboarding 引导层统一承接。
+1. 主打包链路已收敛至根目录命令 `pnpm dist:mac`（通过 `apps/host-app/electron-builder.yml` 自动使用公共 Retina 背景图 `assets/dmg/dmg-background.png` / `@2x.png` 与 `assets/icons/icon.icns` 生成 DMG）。
+2. 如需使用 `create-dmg` 手动微调 DMG 窗口布局，可安装 `brew install create-dmg` 后在当前目录执行 `./build-dmg.sh`。
+3. 首次启动后的插件初始化与引导由 `host-app` 内置的 `OnboardingModal` 统一承接。

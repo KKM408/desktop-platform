@@ -3,21 +3,28 @@
   "private": true,
   "version": "1.0.0",
   "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=10.0.0"
+  },
   "scripts": {
     "postinstall": "node scripts/ensure-electron.mjs",
     "dev": "turbo run build --filter=\"./packages/*\" && pnpm --filter @desktop-platform/host-app dev",
     "preview": "pnpm --filter @desktop-platform/host-app start",
-    "build": "turbo run build --filter=\"./packages/*\" --filter=\"./plugins/*\" --filter=@desktop-platform/host-app && node scripts/pack-plugin.mjs",
+    "compile": "turbo run build --filter=\"./packages/*\" --filter=\"./plugins/*\" --filter=@desktop-platform/host-app",
+    "build": "pnpm compile && node scripts/pack-plugin.mjs",
     "build:staging": "turbo run build:staging --filter=@desktop-platform/host-app",
     "build:plugins": "turbo run build --filter=\"./plugins/*\" && node scripts/pack-plugin.mjs",
-    "dist:mac": "turbo run build --filter=\"./packages/*\" --filter=\"./plugins/*\" --filter=@desktop-platform/host-app && node scripts/pack-plugin.mjs --prod && pnpm --filter @desktop-platform/host-app dist:mac",
+    "dist:mac": "pnpm compile && node scripts/pack-plugin.mjs --prod && pnpm --filter @desktop-platform/host-app dist:mac",
     "dist:mac:staging": "pnpm build:plugins && pnpm build:staging && pnpm --filter @desktop-platform/host-app dist:mac",
-    "dist:win": "turbo run build --filter=\"./packages/*\" --filter=\"./plugins/*\" --filter=@desktop-platform/host-app && node scripts/pack-plugin.mjs --prod && pnpm --filter @desktop-platform/host-app dist:win",
-    "typecheck": "turbo run typecheck"
+    "dist:win:host": "pnpm compile && node scripts/pack-plugin.mjs --prod && pnpm --filter @desktop-platform/host-app dist:win",
+    "dist:win": "node scripts/dist-win.mjs",
+    "typecheck": "turbo run typecheck",
+    "clean": "node scripts/clean.mjs"
   },
   "devDependencies": {
-    "adm-zip": "^0.5.16",
+    "adm-zip": "catalog:",
     "turbo": "^2.11.17",
-    "typescript": "^5.7.3"
+    "typescript": "catalog:"
   }
 }

@@ -160,7 +160,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    DIST["pnpm dist:win<br/>apps/host-app/release/win-unpacked/"] --> STAGE["scripts/prepare-win-payload.mjs"]
+    DIST["pnpm dist:win:host<br/>apps/host-app/release/win-unpacked/"] --> STAGE["scripts/prepare-win-payload.mjs"]
     ZIPS["dist-plugins/zips/*.zip"] --> STAGE
     STAGE --> PAYLOAD["apps/installer-win/src-tauri/payload/<br/>host-app.zip + plugins/*.zip"]
     PAYLOAD --> TAURI["Tauri 单文件安装器 (PluginPlatform-Setup.exe)<br/>build.rs + include_bytes! 编译期内嵌，--no-bundle 无套娃"]
@@ -202,17 +202,16 @@ pnpm preview
 pnpm build:staging
 pnpm typecheck
 
-# 4. 打包桌面可安装产物（macOS DMG / Windows 主程序目录）
+# 4. 打包桌面可安装产物（macOS DMG / Windows 单文件 Setup.exe / 仅 Windows 基座目录）
 pnpm dist:mac
 pnpm dist:mac:staging
 pnpm dist:win
+pnpm dist:win:host
 
-# 5. 按需归档单个插件（适配多插件场景）
+# 5. 按需归档单个插件（适配多插件场景）或一键清理全仓构建产物
 node scripts/pack-plugin.mjs plugin-analytics
+pnpm clean
 
 # 6. 单独预览 Windows 安装器前端界面（浏览器模式，支持正常/失败回滚模拟）
 pnpm --filter @desktop-platform/installer-win dev
-
-# 7. 在 Windows（已装 Rust + MSVC）上打包完整 Tauri 自定义安装器 .exe
-pnpm dist:win && node scripts/prepare-win-payload.mjs && pnpm --filter @desktop-platform/installer-win tauri:build
 ```
