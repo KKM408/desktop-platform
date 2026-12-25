@@ -7,6 +7,7 @@
 
 import { BaseWindow, MessageChannelMain, WebContentsView } from 'electron';
 import { IPC_CHANNELS } from '@desktop-platform/shared-protocol';
+import { HOST_LAYOUT } from '../shared/layout';
 import { PluginManager } from './plugin-manager';
 import { registerPluginProtocolForSession } from './protocol';
 
@@ -21,7 +22,12 @@ export class PluginViewManager {
   /** 维护插件 WebContents.id -> pluginId 的可信映射表，供 Capability Guard 反查发起方真实身份 */
   private webContentsPluginMap = new Map<number, string>();
   private activePluginId: string | null = null;
-  private bounds: Electron.Rectangle = { x: 240, y: 52, width: 960, height: 668 };
+  private bounds: Electron.Rectangle = {
+    x: HOST_LAYOUT.SIDEBAR_WIDTH,
+    y: 0,
+    width: HOST_LAYOUT.DEFAULT_WINDOW_WIDTH - HOST_LAYOUT.SIDEBAR_WIDTH,
+    height: HOST_LAYOUT.DEFAULT_WINDOW_HEIGHT,
+  };
   private visible = true;
   private disposed = false;
   private recycleTimer: NodeJS.Timeout;

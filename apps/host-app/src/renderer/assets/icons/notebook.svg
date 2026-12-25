@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <path
+    d="M6 4.5A2.5 2.5 0 018.5 2H18a2 2 0 012 2v16a2 2 0 01-2 2H8.5A2.5 2.5 0 016 19.5v-15z"
+    fill="var(--icon-color-2, none)"
+    stroke="var(--icon-color-1, currentColor)"
+    stroke-width="1.8"
+  />
+  <path
+    d="M4 7h2M4 12h2M4 17h2M10 8h6M10 12h6M10 16h4"
+    stroke="var(--icon-color-1, currentColor)"
+    stroke-width="1.8"
+    stroke-linecap="round"
+  />
+</svg>

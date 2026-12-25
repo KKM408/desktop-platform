@@ -1,6 +1,7 @@
 {
   "id": "com.acme.analytics",
   "name": "数据分析 (Vue 3)",
+  "shortName": "数据分析",
   "version": "1.0.0",
   "description": "基于 Vue 3 构建的独立数据分析插件",
   "engines": {
@@ -8,6 +9,7 @@
   },
   "framework": "vue3",
   "entry": "dist/index.html",
+  "icon": "chart",
   "contributes": {
     "menus": [
       { "id": "analytics-dashboard", "title": "数据看板", "route": "#/dashboard", "order": 1 },

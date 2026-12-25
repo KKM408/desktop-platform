@@ -33,6 +33,8 @@ export interface PluginDevServerConfig {
 export interface PluginManifest {
   id: string;
   name: string;
+  /** 侧边栏窄轨展示用简短名称（建议 2~4 字，未填时展示 name） */
+  shortName?: string;
   version: string;
   description?: string;
   engines: {
@@ -40,6 +42,7 @@ export interface PluginManifest {
   };
   framework: 'vue3' | 'react' | 'vanilla';
   entry: string;
+  /** 侧边栏图标名称（对应基座 src/renderer/assets/icons/ 下的 SVG 文件名，如 chart / sparkles / notebook / puzzle） */
   icon?: string;
   contributes: {
     menus: PluginMenuContribution[];

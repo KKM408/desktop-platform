@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <path
+    d="M19.4 13a2 2 0 01-1.9 2.5H17v3a2 2 0 01-2 2h-3v-.5a2 2 0 10-4 0v.5H5a2 2 0 01-2-2v-3h.5a2 2 0 100-4H3V8a2 2 0 012-2h3v-.5a2 2 0 114 0V6h3a2 2 0 012 2v2.5h.5a2 2 0 011.9 2.5z"
+    fill="var(--icon-color-2, none)"
+    stroke="var(--icon-color-1, currentColor)"
+    stroke-width="1.75"
+    stroke-linejoin="round"
+  />
+</svg>

@@ -4,6 +4,7 @@
  */
 
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-svg-icons-ng/client" />
 
 interface ImportMetaEnv {
   readonly VITE_APP_ENV: 'development' | 'staging' | 'production';
@@ -19,6 +20,7 @@ declare module '*.vue' {
 }
 
 type InstalledPluginInfo = import('@desktop-platform/shared-protocol').InstalledPluginInfo;
+type HostSystemInfo = import('@desktop-platform/shared-protocol').HostSystemInfo;
 type ThemeMode = import('@desktop-platform/shared-protocol').ThemeMode;
 type ThemeSnapshot = import('@desktop-platform/shared-protocol').ThemeSnapshot;
 
@@ -34,6 +36,7 @@ interface HostAPI {
   completeOnboarding: () => Promise<{ completed: boolean }>;
   getTheme: () => Promise<ThemeSnapshot>;
   setTheme: (mode: ThemeMode) => Promise<ThemeSnapshot>;
+  getSystemInfo: () => Promise<HostSystemInfo>;
   onThemeChanged: (cb: (snapshot: ThemeSnapshot) => void) => () => void;
   onPluginsChanged: (cb: (plugins: InstalledPluginInfo[]) => void) => () => void;
 }

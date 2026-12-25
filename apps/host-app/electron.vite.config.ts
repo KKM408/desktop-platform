@@ -9,6 +9,7 @@
 import path from 'node:path';
 import { defineConfig } from 'electron-vite';
 import vue from '@vitejs/plugin-vue';
+import { createSvgIconsPlugin } from 'vite-plugin-svg-icons-ng';
 
 export default defineConfig({
   // 1. Electron 主进程配置（Node.js 环境，产物默认输出至 out/main/）
@@ -78,12 +79,27 @@ export default defineConfig({
     root: '.',
     // 使用相对路径加载静态资源，确保打包后通过 file:// 协议加载 out/renderer/index.html 时不 404
     base: './',
-    // 启用 Vue 3 单文件组件（.vue）编译插件
-    plugins: [vue()],
+    // 启用 Vue 3 单文件组件（.vue）编译插件与本地 SVG 雪碧图插件
+    plugins: [
+      vue(),
+      createSvgIconsPlugin({
+        iconDirs: [path.resolve(__dirname, 'src/renderer/assets/icons')],
+        symbolId: 'icon-[dir]-[name]',
+        htmlMode: 'none',
+      }),
+    ],
+    server: {
+      fs: {
+        // 允许开发态渲染进程读取 Monorepo 根目录 assets/ 下的公共图标
+        allow: [path.resolve(__dirname, '../..')],
+      },
+    },
     resolve: {
       alias: {
         // 将 @ 映射至 src/renderer（与 tsconfig.json 中的 paths 保持一致）
         '@': path.resolve(__dirname, 'src/renderer'),
+        // 复用全仓公共图标与静态资产目录
+        '@assets': path.resolve(__dirname, '../../assets'),
       },
     },
     build: {

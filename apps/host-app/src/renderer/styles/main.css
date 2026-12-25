@@ -3,6 +3,10 @@
  * @description 基于 @desktop-platform/theme 的 --dp-* 语义变量定义文档重置及跨组件复用样式。
  */
 
+:root {
+  --host-sidebar-width: 72px;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

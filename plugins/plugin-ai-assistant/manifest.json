@@ -1,6 +1,7 @@
 {
   "id": "com.acme.ai-assistant",
   "name": "AI 助手 (React 18)",
+  "shortName": "AI 助手",
   "version": "1.0.0",
   "description": "基于 React 18 构建的独立 AI 助手插件",
   "engines": {
@@ -8,6 +9,7 @@
   },
   "framework": "react",
   "entry": "dist/index.html",
+  "icon": "sparkles",
   "contributes": {
     "menus": [
       { "id": "ai-chat", "title": "智能对话", "route": "#/chat", "order": 1 },

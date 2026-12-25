@@ -7,6 +7,7 @@
 import { app, BaseWindow, WebContentsView } from 'electron';
 import path from 'node:path';
 import { IPC_CHANNELS, PLUGIN_EVENTS } from '@desktop-platform/shared-protocol';
+import { HOST_LAYOUT } from '../shared/layout';
 import { resolveAppEnv } from './env';
 import { PluginManager } from './plugin-manager';
 import { ThemeManager } from './theme-manager';
@@ -52,8 +53,8 @@ function createMainWindow() {
     : path.resolve(__dirname, '../../../../assets/icons/128x128@2x.png');
 
   mainWindow = new BaseWindow({
-    width: 1200,
-    height: 760,
+    width: HOST_LAYOUT.DEFAULT_WINDOW_WIDTH,
+    height: HOST_LAYOUT.DEFAULT_WINDOW_HEIGHT,
     minWidth: 960,
     minHeight: 600,
     title: 'Electron Plugin Platform',

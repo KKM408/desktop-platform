@@ -4,6 +4,7 @@
  */
 
 import { createApp } from 'vue';
+import 'virtual:svg-icons/register';
 import '@desktop-platform/theme/base.css';
 import '@/styles/main.css';
 import App from './App.vue';

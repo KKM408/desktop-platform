@@ -4,8 +4,13 @@
  *              显隐切换及首次启动 Onboarding 引导状态读写。
  */
 
-import { ipcMain } from 'electron';
-import { IPC_CHANNELS, type SetThemePayload } from '@desktop-platform/shared-protocol';
+import path from 'node:path';
+import { app, ipcMain } from 'electron';
+import {
+  IPC_CHANNELS,
+  type HostSystemInfo,
+  type SetThemePayload,
+} from '@desktop-platform/shared-protocol';
 import type { PluginManager } from '../plugin-manager';
 import type { ThemeManager } from '../theme-manager';
 import type { PluginViewManager } from '../view-manager';
@@ -48,4 +53,18 @@ export function registerHostIpc({ pluginManager, themeManager, getViewManager }:
   ipcMain.handle(IPC_CHANNELS.HOST_SET_THEME, (_, payload: SetThemePayload) =>
     themeManager.setMode(payload.mode)
   );
+
+  // 查询基座版本、Electron/Chromium/Node 运行时与本地数据目录路径
+  ipcMain.handle(IPC_CHANNELS.HOST_GET_SYSTEM_INFO, (): HostSystemInfo => {
+    const userDataDir = app.getPath('userData');
+    return {
+      appVersion: app.getVersion(),
+      electronVersion: process.versions.electron ?? '',
+      chromeVersion: process.versions.chrome ?? '',
+      nodeVersion: process.versions.node ?? '',
+      platform: process.platform,
+      userDataDir,
+      userPluginsDir: path.join(userDataDir, 'plugins'),
+    };
+  });
 }

@@ -18,7 +18,7 @@ const emit = defineEmits<{
   <div class="onboarding-mask">
     <div class="onboarding-card">
       <h2>欢迎使用 PluginPlatform</h2>
-      <p>已检测到 {{ plugins.length }} 个预置插件，您随时可在插件中心热拔插扩展模块。</p>
+      <p>已检测到 {{ plugins.length }} 个预置插件，您随时可在「设置 → 插件管理」中热拔插扩展模块。</p>
       <ul>
         <li v-for="p in plugins" :key="p.manifest.id">
           ✅ {{ p.manifest.name }} ({{ p.manifest.framework }})

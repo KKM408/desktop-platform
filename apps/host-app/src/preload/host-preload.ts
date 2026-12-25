@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('hostAPI', {
   getTheme: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_GET_THEME),
   setTheme: (mode: 'dark' | 'light' | 'system') =>
     ipcRenderer.invoke(IPC_CHANNELS.HOST_SET_THEME, { mode }),
+  getSystemInfo: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_GET_SYSTEM_INFO),
   onThemeChanged: (cb: (snapshot: unknown) => void) => {
     const handler = (_: unknown, snapshot: unknown) => cb(snapshot);
     ipcRenderer.on(IPC_CHANNELS.HOST_THEME_CHANGED, handler);

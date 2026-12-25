@@ -5,15 +5,14 @@
     "jsx": "preserve",
     "noEmit": true,
     "paths": {
-      "@/*": ["./src/renderer/*"]
+      "@/*": ["./src/renderer/*"],
+      "@assets/*": ["../../assets/*"]
     }
   },
   "include": [
     "src/renderer/**/*.ts",
     "src/renderer/**/*.d.ts",
-    "src/renderer/**/*.vue"
-  ],
-  "references": [
-    { "path": "./tsconfig.main.json" }
+    "src/renderer/**/*.vue",
+    "src/shared/**/*.ts"
   ]
 }
