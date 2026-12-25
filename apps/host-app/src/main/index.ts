@@ -4,11 +4,12 @@
  *              创建主窗口（BaseWindow）与基座外壳视图（hostView），并委托 src/main/ipc 注册控制接口。
  */
 
-import { app, BaseWindow, WebContentsView } from 'electron';
+import { app, BaseWindow, net, WebContentsView } from 'electron';
 import path from 'node:path';
 import { IPC_CHANNELS, PLUGIN_EVENTS } from '@desktop-platform/shared-protocol';
 import { HOST_LAYOUT } from '../shared/layout';
 import { resolveAppEnv } from './env';
+import { AuthManager, createDefaultServiceRegistry, HttpService } from './network';
 import { PluginManager } from './plugin-manager';
 import { ThemeManager } from './theme-manager';
 import { registerPluginSchemePrivileges, setupPluginProtocol } from './protocol';
@@ -22,6 +23,7 @@ let mainWindow: BaseWindow | null = null;
 let hostView: WebContentsView | null = null;
 let viewManager: PluginViewManager | null = null;
 let themeManager: ThemeManager | null = null;
+let httpService: HttpService | null = null;
 
 /**
  * 创建主窗口并完成基座核心模块装配：
@@ -35,11 +37,21 @@ function createMainWindow() {
     : path.resolve(__dirname, '../../../../dist-plugins/unpacked');
 
   const appEnv = resolveAppEnv(app.isPackaged);
+  const appVersion = app.getVersion() || '1.0.0';
   themeManager = new ThemeManager(app.getPath('userData'));
   const initialTheme = themeManager.getSnapshot();
+  const authManager = new AuthManager();
+  const serviceRegistry = createDefaultServiceRegistry(appEnv);
+  httpService = new HttpService({
+    fetcher: net.fetch.bind(net),
+    serviceRegistry,
+    authManager,
+    appVersion,
+    platform: process.platform,
+  });
 
   const pluginManager = new PluginManager(
-    app.getVersion() || '1.0.0',
+    appVersion,
     userPluginsDir,
     builtinPluginsDir,
     app.getPath('userData'),
@@ -88,7 +100,10 @@ function createMainWindow() {
     mainWindow,
     path.join(__dirname, '../preload/plugin-preload.js'),
     pluginManager,
-    () => themeManager?.getSnapshot().tokens.bgCanvas ?? '#0b1120'
+    () => themeManager?.getSnapshot().tokens.bgCanvas ?? '#0b1120',
+    (pluginId) => {
+      httpService?.abortByOwner(pluginId);
+    }
   );
 
   const unbindThemeChange = themeManager.onChange((snapshot) => {
@@ -103,8 +118,15 @@ function createMainWindow() {
     viewManager?.broadcastEvent(PLUGIN_EVENTS.THEME_CHANGED, snapshot);
   });
 
+  const unbindAuthExpired = authManager.onAuthExpired(() => {
+    if (hostView && !hostView.webContents.isDestroyed()) {
+      hostView.webContents.send(IPC_CHANNELS.HOST_AUTH_EXPIRED);
+    }
+    viewManager?.broadcastEvent(PLUGIN_EVENTS.AUTH_EXPIRED, { reason: 'token_expired' });
+  });
+
   // 在 viewManager 初始化后挂载权限拦截器，注入 webContents.id -> pluginId 的可信身份解析器
-  setupCapabilityGuard(pluginManager, themeManager, (webContentsId) =>
+  setupCapabilityGuard(pluginManager, themeManager, httpService, (webContentsId) =>
     viewManager?.getPluginIdByWebContentsId(webContentsId)
   );
 
@@ -112,6 +134,7 @@ function createMainWindow() {
   registerIpcHandlers({
     pluginManager,
     themeManager,
+    httpService,
     getViewManager: () => viewManager,
     getHostView: () => hostView,
   });
@@ -125,6 +148,8 @@ function createMainWindow() {
   // 在窗口底层 C++ 对象进入析构前（close 阶段）安全卸载全部子视图，避免 closed 阶段访问已析构原生对象触发 Pure virtual function called
   mainWindow.once('close', () => {
     unbindThemeChange();
+    unbindAuthExpired();
+    httpService?.dispose();
     themeManager?.dispose();
     viewManager?.dispose();
     if (mainWindow && !mainWindow.isDestroyed() && hostView) {
@@ -136,6 +161,7 @@ function createMainWindow() {
   });
 
   mainWindow.on('closed', () => {
+    httpService = null;
     themeManager = null;
     viewManager = null;
     hostView = null;

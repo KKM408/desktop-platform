@@ -17,6 +17,12 @@ import type {
   WriteFileResult,
 } from './fs.js';
 import type { NotifyPayload, OkResult } from './host.js';
+import type {
+  HttpAbortPayload,
+  HttpStreamStartResult,
+  HttpWireRequest,
+  HttpWireResult,
+} from './http.js';
 import type { ThemeSnapshot } from './theme.js';
 
 export interface PluginCapabilityMap {
@@ -52,6 +58,18 @@ export interface PluginCapabilityMap {
     payload: string;
     result: OkResult;
   };
+  'http.request': {
+    payload: HttpWireRequest;
+    result: HttpWireResult;
+  };
+  'http.stream': {
+    payload: HttpWireRequest;
+    result: HttpStreamStartResult;
+  };
+  'http.abort': {
+    payload: HttpAbortPayload;
+    result: OkResult;
+  };
 }
 
 export type PluginCapability = keyof PluginCapabilityMap;
@@ -61,4 +79,5 @@ export type CapabilityResult<K extends PluginCapability> = PluginCapabilityMap[K
 export * from './dialog.js';
 export * from './fs.js';
 export * from './host.js';
+export * from './http.js';
 export * from './theme.js';

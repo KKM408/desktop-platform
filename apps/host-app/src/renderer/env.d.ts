@@ -21,6 +21,10 @@ declare module '*.vue' {
 
 type InstalledPluginInfo = import('@desktop-platform/shared-protocol').InstalledPluginInfo;
 type HostSystemInfo = import('@desktop-platform/shared-protocol').HostSystemInfo;
+type HttpStreamStartResult = import('@desktop-platform/shared-protocol').HttpStreamStartResult;
+type HttpStreamWireMessage = import('@desktop-platform/shared-protocol').HttpStreamWireMessage;
+type HttpWireRequest = import('@desktop-platform/shared-protocol').HttpWireRequest;
+type HttpWireResult<T = unknown> = import('@desktop-platform/shared-protocol').HttpWireResult<T>;
 type ThemeMode = import('@desktop-platform/shared-protocol').ThemeMode;
 type ThemeSnapshot = import('@desktop-platform/shared-protocol').ThemeSnapshot;
 
@@ -37,6 +41,11 @@ interface HostAPI {
   getTheme: () => Promise<ThemeSnapshot>;
   setTheme: (mode: ThemeMode) => Promise<ThemeSnapshot>;
   getSystemInfo: () => Promise<HostSystemInfo>;
+  httpRequest: <T = unknown>(req: HttpWireRequest) => Promise<HttpWireResult<T>>;
+  httpStream: (req: HttpWireRequest) => Promise<HttpStreamStartResult>;
+  httpAbort: (requestId: string) => Promise<{ ok: boolean }>;
+  onHttpStreamEvent: (cb: (message: HttpStreamWireMessage) => void) => () => void;
+  onAuthExpired: (cb: () => void) => () => void;
   onThemeChanged: (cb: (snapshot: ThemeSnapshot) => void) => () => void;
   onPluginsChanged: (cb: (plugins: InstalledPluginInfo[]) => void) => () => void;
 }

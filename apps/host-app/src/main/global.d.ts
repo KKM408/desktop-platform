@@ -7,4 +7,6 @@
 
 interface ImportMetaEnv {
   readonly MAIN_VITE_APP_ENV?: 'development' | 'staging' | 'production';
+  readonly MAIN_VITE_API_BASE_URL?: string;
+  readonly MAIN_VITE_AI_API_BASE_URL?: string;
 }

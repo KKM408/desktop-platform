@@ -20,6 +20,7 @@
     "dist:win:host": "pnpm compile && node scripts/pack-plugin.mjs --prod && pnpm --filter @desktop-platform/host-app dist:win",
     "dist:win": "node scripts/dist-win.mjs",
     "typecheck": "turbo run typecheck",
+    "test": "pnpm --filter @desktop-platform/http test && pnpm --filter @desktop-platform/host-app test",
     "clean": "node scripts/clean.mjs"
   },
   "devDependencies": {

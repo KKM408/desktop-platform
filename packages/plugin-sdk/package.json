@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@desktop-platform/http": "workspace:*",
     "@desktop-platform/shared-protocol": "workspace:*",
     "@desktop-platform/theme": "workspace:*"
   },

@@ -12,7 +12,8 @@ export type Permission =
   | 'clipboard:read'
   | 'clipboard:write'
   | 'host:notification'
-  | 'storage:local';
+  | 'storage:local'
+  | 'network:api';
 
 export interface PluginMenuContribution {
   id: string;
@@ -48,6 +49,8 @@ export interface PluginManifest {
     menus: PluginMenuContribution[];
   };
   permissions: Permission[];
+  /** 可选外部 API 域名白名单（仅当插件声明 network:api 且需访问非平台默认服务域名时校验） */
+  allowedDomains?: string[];
   devServer?: PluginDevServerConfig;
   signature?: string;
 }

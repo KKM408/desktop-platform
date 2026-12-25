@@ -26,6 +26,20 @@ contextBridge.exposeInMainWorld('hostAPI', {
   setTheme: (mode: 'dark' | 'light' | 'system') =>
     ipcRenderer.invoke(IPC_CHANNELS.HOST_SET_THEME, { mode }),
   getSystemInfo: () => ipcRenderer.invoke(IPC_CHANNELS.HOST_GET_SYSTEM_INFO),
+  httpRequest: (req: unknown) => ipcRenderer.invoke(IPC_CHANNELS.HOST_HTTP_REQUEST, req),
+  httpStream: (req: unknown) => ipcRenderer.invoke(IPC_CHANNELS.HOST_HTTP_STREAM, req),
+  httpAbort: (requestId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.HOST_HTTP_ABORT, { requestId }),
+  onHttpStreamEvent: (cb: (message: unknown) => void) => {
+    const handler = (_: unknown, message: unknown) => cb(message);
+    ipcRenderer.on(IPC_CHANNELS.HOST_HTTP_STREAM_EVENT, handler);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.HOST_HTTP_STREAM_EVENT, handler);
+  },
+  onAuthExpired: (cb: () => void) => {
+    const handler = () => cb();
+    ipcRenderer.on(IPC_CHANNELS.HOST_AUTH_EXPIRED, handler);
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.HOST_AUTH_EXPIRED, handler);
+  },
   onThemeChanged: (cb: (snapshot: unknown) => void) => {
     const handler = (_: unknown, snapshot: unknown) => cb(snapshot);
     ipcRenderer.on(IPC_CHANNELS.HOST_THEME_CHANGED, handler);

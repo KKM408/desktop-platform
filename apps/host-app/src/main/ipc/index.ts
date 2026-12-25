@@ -4,6 +4,7 @@
  */
 
 import type { WebContentsView } from 'electron';
+import type { HttpService } from '../network';
 import type { PluginManager } from '../plugin-manager';
 import type { ThemeManager } from '../theme-manager';
 import type { PluginViewManager } from '../view-manager';
@@ -13,6 +14,7 @@ import { registerPluginIpc } from './plugin-ipc';
 export interface MainIpcContext {
   pluginManager: PluginManager;
   themeManager: ThemeManager;
+  httpService: HttpService;
   getViewManager: () => PluginViewManager | null;
   getHostView: () => WebContentsView | null;
 }

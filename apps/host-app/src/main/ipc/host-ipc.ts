@@ -5,12 +5,15 @@
  */
 
 import path from 'node:path';
-import { app, ipcMain } from 'electron';
+import { app, ipcMain, type WebContentsView } from 'electron';
 import {
   IPC_CHANNELS,
   type HostSystemInfo,
+  type HttpAbortPayload,
+  type HttpWireRequest,
   type SetThemePayload,
 } from '@desktop-platform/shared-protocol';
+import type { HttpService } from '../network';
 import type { PluginManager } from '../plugin-manager';
 import type { ThemeManager } from '../theme-manager';
 import type { PluginViewManager } from '../view-manager';
@@ -18,13 +21,26 @@ import type { PluginViewManager } from '../view-manager';
 export interface HostIpcDeps {
   pluginManager: PluginManager;
   themeManager: ThemeManager;
+  httpService: HttpService;
   getViewManager: () => PluginViewManager | null;
+  getHostView: () => WebContentsView | null;
 }
+
+const HOST_CALLER = {
+  ownerId: 'host-app',
+  allowedDomains: null,
+} as const;
 
 /**
  * 注册基座基础能力相关的全部 IPC 通道处理器。
  */
-export function registerHostIpc({ pluginManager, themeManager, getViewManager }: HostIpcDeps) {
+export function registerHostIpc({
+  pluginManager,
+  themeManager,
+  httpService,
+  getViewManager,
+  getHostView,
+}: HostIpcDeps) {
   // 同步基座右侧插件插槽区域的视口坐标（x/y/width/height），使上层插件视图贴合窗口缩放
   ipcMain.handle(IPC_CHANNELS.HOST_UPDATE_BOUNDS, (_, bounds: Electron.Rectangle) => {
     getViewManager()?.updateContentBounds(bounds);
@@ -66,5 +82,32 @@ export function registerHostIpc({ pluginManager, themeManager, getViewManager }:
       userDataDir,
       userPluginsDir: path.join(userDataDir, 'plugins'),
     };
+  });
+
+  // 基座外壳经由主进程唯一网络网关发起标准 REST 请求
+  ipcMain.handle(IPC_CHANNELS.HOST_HTTP_REQUEST, (_, req: HttpWireRequest) =>
+    httpService.request(req, HOST_CALLER)
+  );
+
+  // 基座外壳经由主进程唯一网络网关发起 SSE 流式请求，并将分片定向推回 hostView
+  ipcMain.handle(IPC_CHANNELS.HOST_HTTP_STREAM, (_, req: HttpWireRequest) =>
+    httpService.startStream(req, HOST_CALLER, {
+      send: (message) => {
+        const view = getHostView();
+        if (view && !view.webContents.isDestroyed()) {
+          view.webContents.send(IPC_CHANNELS.HOST_HTTP_STREAM_EVENT, message);
+        }
+      },
+      isClosed: () => {
+        const view = getHostView();
+        return !view || view.webContents.isDestroyed();
+      },
+    })
+  );
+
+  // 基座外壳中断在途请求或 SSE 流
+  ipcMain.handle(IPC_CHANNELS.HOST_HTTP_ABORT, (_, payload: HttpAbortPayload) => {
+    httpService.abort(payload.requestId, HOST_CALLER.ownerId);
+    return { ok: true };
   });
 }

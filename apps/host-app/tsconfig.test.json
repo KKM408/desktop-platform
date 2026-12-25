@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.main.json",
+  "compilerOptions": {
+    "composite": false,
+    "emitDeclarationOnly": false,
+    "noEmit": false,
+    "outDir": "node_modules/.tmp/network-test",
+    "rootDir": "src/main/network"
+  },
+  "include": [
+    "src/main/global.d.ts",
+    "src/main/network/**/*.ts"
+  ]
+}

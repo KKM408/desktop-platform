@@ -6,6 +6,9 @@
  */
 
 import type {
+  HttpStreamWireMessage,
+  HttpWireRequest,
+  HttpWireResult,
   NotifyPayload,
   OkResult,
   OpenFilePayload,
@@ -20,11 +23,38 @@ import type {
   WriteFileResult,
 } from '@desktop-platform/shared-protocol';
 import {
+  createFetchTransport,
+  createHttpClient,
+  HTTP_STREAM_EVENT,
+  type HttpClient,
+  type HttpTransport,
+} from '@desktop-platform/http';
+import {
   applyThemeToDocument,
   createThemeSnapshot,
   THEME_CHANGED_EVENT,
 } from '@desktop-platform/theme';
 import { BrowserMockBridge, type RawHostBridge } from './mocks/browser-mock';
+
+export {
+  AUTH_EXPIRED_EVENT,
+  createFetchTransport,
+  createHttpClient,
+  createSseParser,
+  HTTP_STREAM_EVENT,
+  HttpError,
+  isHttpError,
+  type FetchTransportOptions,
+  type HttpClient,
+  type HttpClientDefaults,
+  type HttpRequestConfig,
+  type HttpResponse,
+  type HttpStreamController,
+  type HttpStreamEvent,
+  type HttpStreamHandlers,
+  type HttpStreamOpenMeta,
+  type HttpTransport,
+} from '@desktop-platform/http';
 
 export interface HostBridgeSDK extends RawHostBridge {
   readonly host: {
@@ -54,6 +84,8 @@ export interface HostBridgeSDK extends RawHostBridge {
   readonly clipboard: {
     writeText: (text: string) => Promise<OkResult>;
   };
+  /** 统一 HTTP 与 SSE 流式客户端（宿主内走主进程网关免 CORS，独立浏览器自动降级为原生 fetch） */
+  readonly http: HttpClient;
 }
 
 /**
@@ -82,11 +114,68 @@ function isThemeSnapshot(value: unknown): value is ThemeSnapshot {
   );
 }
 
+function isStreamWireMessage(value: unknown): value is HttpStreamWireMessage {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  const candidate = value as Partial<HttpStreamWireMessage>;
+  return typeof candidate.requestId === 'string' && typeof candidate.type === 'string';
+}
+
+function createPluginIpcTransport(raw: RawHostBridge): HttpTransport {
+  const streamListeners = new Map<string, (message: HttpStreamWireMessage) => void>();
+  let streamSubscribed = false;
+
+  function ensureStreamSubscribed() {
+    if (streamSubscribed) {
+      return;
+    }
+    streamSubscribed = true;
+    raw.onEvent(HTTP_STREAM_EVENT, (data) => {
+      if (!isStreamWireMessage(data)) {
+        return;
+      }
+      const listener = streamListeners.get(data.requestId);
+      if (!listener) {
+        return;
+      }
+      listener(data);
+      if (data.type === 'done' || data.type === 'error') {
+        streamListeners.delete(data.requestId);
+      }
+    });
+  }
+
+  return {
+    async request<T = unknown>(req: HttpWireRequest): Promise<HttpWireResult<T>> {
+      const result = await raw.invoke('http.request', req);
+      return result as HttpWireResult<T>;
+    },
+    async stream(req, onMessage) {
+      ensureStreamSubscribed();
+      streamListeners.set(req.requestId, onMessage);
+      const result = await raw.invoke('http.stream', req);
+      if (!result.ok) {
+        streamListeners.delete(req.requestId);
+      }
+      return result;
+    },
+    async abort(requestId: string) {
+      streamListeners.delete(requestId);
+      await raw.invoke('http.abort', { requestId });
+    },
+  };
+}
+
 /**
  * 基于底层 Bridge 组装面向插件开发者的统一 SDK（保留通用 invoke 并附带按域封装的强类型快捷方法）。
  */
 function createSDK(raw: RawHostBridge): HostBridgeSDK {
   let cachedTheme: ThemeSnapshot = createThemeSnapshot('dark', 'dark');
+  const httpTransport: HttpTransport = raw.isElectronHost
+    ? createPluginIpcTransport(raw)
+    : createFetchTransport();
+  const httpClient: HttpClient = createHttpClient(httpTransport);
 
   const applySnapshot = (snapshot: ThemeSnapshot) => {
     cachedTheme = snapshot;
@@ -165,6 +254,7 @@ function createSDK(raw: RawHostBridge): HostBridgeSDK {
     clipboard: {
       writeText: (text: string) => raw.invoke('clipboard.writeText', text),
     },
+    http: httpClient,
   };
 }
 

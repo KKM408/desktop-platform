@@ -37,7 +37,8 @@ export class PluginViewManager {
     private hostWindow: BaseWindow,
     private pluginPreloadPath: string,
     private pluginManager: PluginManager,
-    private getInitialBackgroundColor: () => string
+    private getInitialBackgroundColor: () => string,
+    private onPluginDestroyed?: (pluginId: string) => void
   ) {
     this.recycleTimer = setInterval(() => this.recycleIdleViews(10 * 60 * 1000), 60_000);
   }
@@ -180,9 +181,10 @@ export class PluginViewManager {
     if (!entry) {
       return;
     }
-    // 在关闭 WebContents 前先解除身份绑定，封堵视图销毁窗口期内的 IPC 越权调用
+    // 在关闭 WebContents 前先解除身份绑定并通知网络层中止该插件在途请求
     this.webContentsPluginMap.delete(entry.webContentsId);
     this.views.delete(pluginId);
+    this.onPluginDestroyed?.(pluginId);
     if (this.activePluginId === pluginId) {
       this.activePluginId = null;
     }

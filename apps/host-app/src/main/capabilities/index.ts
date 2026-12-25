@@ -14,12 +14,14 @@ import {
 } from '@desktop-platform/shared-protocol';
 import type { PluginManager } from '../plugin-manager';
 import type { ThemeManager } from '../theme-manager';
+import type { HttpService } from '../network';
 import { AuthorizedWritePathStore } from './path-grant';
 import { createClipboardCapabilities } from './clipboard-capability';
 import { createDialogCapabilities } from './dialog-capability';
 import { createFsCapabilities } from './fs-capability';
 import { createHostCapabilities } from './host-capability';
-import type { CapabilityRegistry, PluginIdentityResolver } from './types';
+import { createHttpCapabilities } from './http-capability';
+import type { CapabilityContext, CapabilityRegistry, PluginIdentityResolver } from './types';
 
 export type { PluginIdentityResolver } from './types';
 
@@ -42,19 +44,20 @@ function isKnownCapability(
 function dispatchCapability<K extends PluginCapability>(
   registry: CapabilityRegistry,
   capability: K,
-  plugin: NonNullable<ReturnType<PluginManager['getInstalled']>>,
+  ctx: CapabilityContext,
   payload: unknown
 ) {
-  return registry[capability].handler({ plugin }, payload as CapabilityPayload<K>);
+  return registry[capability].handler(ctx, payload as CapabilityPayload<K>);
 }
 
 /**
  * 注册插件原生能力 IPC 拦截处理器（IPC_CHANNELS.PLUGIN_BRIDGE）。
- * 装配各子域能力处理器（host / dialog / fs / clipboard），并统一守卫身份与权限边界。
+ * 装配各子域能力处理器（host / dialog / fs / clipboard / http），并统一守卫身份与权限边界。
  */
 export function setupCapabilityGuard(
   pluginManager: PluginManager,
   themeManager: ThemeManager,
+  httpService: HttpService,
   resolvePluginId: PluginIdentityResolver
 ) {
   const pathGrantStore = new AuthorizedWritePathStore();
@@ -63,6 +66,7 @@ export function setupCapabilityGuard(
     ...createDialogCapabilities(pathGrantStore),
     ...createFsCapabilities(pathGrantStore),
     ...createClipboardCapabilities(),
+    ...createHttpCapabilities(httpService),
   };
 
   ipcMain.handle(IPC_CHANNELS.PLUGIN_BRIDGE, async (event, req: BridgeRequest) => {
@@ -111,6 +115,16 @@ export function setupCapabilityGuard(
       throw new Error(`[Security] Plugin "${boundPluginId}" lacks permission "${requiredPerm}"`);
     }
 
-    return dispatchCapability(registry, rawCapability, plugin, req.payload);
+    const ctx: CapabilityContext = {
+      plugin,
+      sendEvent: (channel, payload) => {
+        if (!event.sender.isDestroyed()) {
+          event.sender.send(`plugin:event:${channel}`, payload);
+        }
+      },
+      isSenderDestroyed: () => event.sender.isDestroyed(),
+    };
+
+    return dispatchCapability(registry, rawCapability, ctx, req.payload);
   });
 }

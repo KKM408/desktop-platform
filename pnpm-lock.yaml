@@ -139,6 +139,9 @@ importers:
 
   apps/host-app:
     dependencies:
+      '@desktop-platform/http':
+        specifier: workspace:*
+        version: link:../../packages/http
       '@desktop-platform/shared-protocol':
         specifier: workspace:*
         version: link:../../packages/shared-protocol
@@ -208,8 +211,21 @@ importers:
         specifier: 'catalog:'
         version: 6.4.6(@types/node@22.20.8)(jiti@2.7.0)
 
+  packages/http:
+    dependencies:
+      '@desktop-platform/shared-protocol':
+        specifier: workspace:*
+        version: link:../shared-protocol
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   packages/plugin-sdk:
     dependencies:
+      '@desktop-platform/http':
+        specifier: workspace:*
+        version: link:../http
       '@desktop-platform/shared-protocol':
         specifier: workspace:*
         version: link:../shared-protocol

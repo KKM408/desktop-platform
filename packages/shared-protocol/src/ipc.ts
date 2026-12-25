@@ -35,6 +35,16 @@ export const IPC_CHANNELS = {
   HOST_THEME_CHANGED: 'host:theme:changed',
   /** [基座渲染 -> 主进程] 获取基座版本、运行时版本与本地数据目录等系统信息 */
   HOST_GET_SYSTEM_INFO: 'host:system:info',
+  /** [基座渲染 -> 主进程] 经由主进程统一网关发起标准 HTTP 请求 */
+  HOST_HTTP_REQUEST: 'host:http:request',
+  /** [基座渲染 -> 主进程] 经由主进程统一网关发起 SSE 流式 HTTP 请求 */
+  HOST_HTTP_STREAM: 'host:http:stream',
+  /** [基座渲染 -> 主进程] 中断指定 requestId 的在途请求或流式连接 */
+  HOST_HTTP_ABORT: 'host:http:abort',
+  /** [主进程 -> 基座渲染] 推送基座发起的 SSE 流式分片/结束/异常事件 */
+  HOST_HTTP_STREAM_EVENT: 'host:http:stream-event',
+  /** [主进程 -> 基座渲染] 全局鉴权彻底失效通知（401 刷新失败） */
+  HOST_AUTH_EXPIRED: 'host:auth:expired',
   /** [插件沙箱 -> 主进程] 插件通过 SDK 调用受权限保护的宿主原生能力统一桥接通道（经 Capability Guard 鉴权） */
   PLUGIN_BRIDGE: 'plugin:bridge',
   /** [主进程 -> 插件沙箱] 插件页面加载完成后由主进程投递 MessageChannelMain 直连端口（port2） */
@@ -45,6 +55,10 @@ export const IPC_CHANNELS = {
 export const PLUGIN_EVENTS = {
   /** 全局主题模式或系统外观变更事件，载荷为 ThemeSnapshot */
   THEME_CHANGED: 'theme:changed',
+  /** 主进程向发起方插件定向推送的 SSE 流式事件，载荷为 HttpStreamWireMessage */
+  HTTP_STREAM: 'http:stream',
+  /** 全局登录态彻底失效事件（401 刷新失败） */
+  AUTH_EXPIRED: 'auth:expired',
 } as const;
 
 export interface BridgeRequest {

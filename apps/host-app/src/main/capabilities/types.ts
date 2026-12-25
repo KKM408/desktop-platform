@@ -17,6 +17,10 @@ export type PluginIdentityResolver = (webContentsId: number) => string | undefin
 
 export interface CapabilityContext {
   plugin: InstalledPluginInfo;
+  /** 仅向当前发起请求的插件 WebContents 定向推送事件（禁止跨插件广播） */
+  sendEvent: (channel: string, payload: unknown) => void;
+  /** 检查发起请求的插件 WebContents 是否已销毁 */
+  isSenderDestroyed: () => boolean;
 }
 
 export interface CapabilityDefinition<K extends PluginCapability> {
